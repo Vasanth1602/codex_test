@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#071d2b">
+  <meta name="description" content="Follow a vanished lighthouse keeper through four illustrated mysteries. Play the daily brain challenge or investigate a mystery through twenty puzzles.">
+  <title>Cipher Cove</title>
+  <link rel="icon" type="image/svg+xml" href="assets/compass.svg">
+  <link rel="preload" href="assets/paper.webp" as="image">
+  <link rel="preload" href="assets/entrance.webp" as="image">
+  <link rel="stylesheet" href="game.css?v=3">
+  <script defer src="cases.js"></script>
+  <script defer src="daily.js"></script>
+  <script defer src="entrance.js"></script>
+  <script defer src="game.js?v=3"></script>
+</head>
+<body>
+  <div id="scene" aria-hidden="true"></div>
+  <div id="entrance" hidden aria-hidden="true">
+    <div id="world">
+      <div id="study"></div>
+      <div class="stone" id="leftStone"></div>
+      <div class="stone" id="rightStone"></div>
+      <div id="slab" class="facade">
+        <div id="doorShade"></div>
+        <div class="endgrain"></div>
+      </div>
+      <div id="masonry">
+        <div id="west" class="facade"><span class="flame"></span></div>
+        <div id="east" class="facade"></div>
+        <div id="beam" class="facade"></div><div id="step" class="facade"></div>
+      </div>
+    </div>
+    <div id="matte"></div>
+  </div>
+  <button id="skip" hidden>Skip walk</button>
+  <section id="arrival" hidden aria-label="Inside the lighthouse"></section>
+  <header>
+    <div class="wordmark"><img src="assets/compass.svg" alt=""><span>Cipher Cove</span></div>
+    <nav aria-label="Investigation tools">
+      <button class="book daily" id="daily" aria-label="Daily brain challenge"><i data-icon="calendar"></i>Daily</button>
+      <button class="book" id="book" aria-label="Casebook" title="Casebook"><i data-icon="book"></i><span>Casebook</span></button>
+      <button class="circle" id="notes" aria-label="Read clue and notes" title="Read clue and notes"><i data-icon="notes"></i></button>
+      <button class="circle" id="audio" aria-label="Mute sounds"></button>
+      <button class="circle" id="settings" aria-label="Settings" title="Settings"><i data-icon="gear"></i></button>
+    </nav>
+  </header>
+  <main>
+    <section id="stage" aria-labelledby="case">
+      <div class="eyebrow" id="number"></div>
+      <h1 id="case"></h1>
+      <p id="story"></p>
+      <div id="game">
+        <div class="paper"><div><span>The three digits add up to 14.</span><span>The first is twice the last.</span><span>The middle is the last plus 2.</span></div></div>
+      </div>
+      <div id="actions">
+        <button class="side" id="reset"><i data-icon="reset"></i>Reset</button>
+        <button id="submit" class="gold"></button>
+        <button class="side" id="hint"><i data-icon="hint"></i>Hint</button>
+      </div>
+      <div id="feedback" role="status" aria-live="polite"></div>
+      <button id="progress" aria-label="View puzzle progress in casebook"></button>
+    </section>
+  </main>
+  <dialog aria-labelledby="dialog-title" id="dialog">
+    <div class="panel">
+      <button id="close" class="circle" aria-label="Close"><i data-icon="close"></i></button>
+      <div id="inside"></div>
+    </div>
+  </dialog>
+  <noscript>Open this game in a browser with JavaScript enabled to turn the dials and save your progress.</noscript>
+  <div id="warning" role="status" hidden>Saving is unavailable. Export your progress in Settings before you leave.</div>
+</body>
+</html>

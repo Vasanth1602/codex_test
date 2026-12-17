@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80">
+ <defs>
+  <linearGradient id="brass" x2=".25" y2="1"><stop stop-color="#fff1c8"/><stop offset=".42" stop-color="#f4cd87"/><stop offset="1" stop-color="#c18a40"/></linearGradient>
+  <path id="point" d="M40 2 47 40H33Z" stroke="#f8d99d" stroke-width="1" fill="#493e32"/>
+  <path id="half" d="M40 2 40 40H33Z" fill="url(#brass)"/>
+  <g id="needle"><use href="#point"/><use href="#half"/></g>
+  <g id="rose"><use href="#needle"/><use href="#needle" transform="rotate(90 40 40)"/><use href="#needle" transform="rotate(180 40 40)"/><use href="#needle" transform="rotate(270 40 40)"/></g>
+ </defs>
+ <g stroke="url(#brass)" fill="none"><circle cx="40" cy="40" r="28.5" stroke-width="2"/><circle cx="40" cy="40" r="24.5"/><circle cx="40" cy="40" r="21.5" stroke-width="3" stroke-dasharray="1 3.22"/></g>
+ <use href="#rose" transform="translate(40 40) rotate(45) scale(.77) translate(-40 -40)"/>
+ <use href="#rose"/><circle cx="40" cy="40" r="6" fill="#122b36" stroke="#f9d99e" stroke-width="2"/><circle cx="40" cy="40" r="2.5" fill="#ffd288"/>
+</svg>

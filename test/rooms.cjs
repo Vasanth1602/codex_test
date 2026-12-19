@@ -99,7 +99,7 @@ async function play(width,height){
   await click('#settings');await click('#restart');await click('#erase');
   assert.deepEqual((await data(p)).inquiry.items,[]);
   await click('#explore');await click('#places');
-  assert.equal(await p.locator('[data-place]:disabled').count(),4);
+  assert.equal(await p.locator('[data-place]:disabled').count(),6);
   await click('#close');await click('#next');
   assert.equal((await data(p)).index,0);
   await p.close();

@@ -87,6 +87,12 @@ async function play(mobile){
     assert.equal((await data()).solved,true,'solved puzzle '+id);
     if(id===1||id===20)await shot('solved'+id);
     await press('#next');
+    if(id%5===0){
+      assert.equal(await pg.locator('.answers button').count(),2);
+      await press('[data-reply="0"]');
+      assert.equal((await data()).tale.choices.length,id/5);
+      await press('#proceed');
+    }
     if([5,10,15].includes(id)){
       assert.equal(await pg.locator('#arrival h2').textContent(),['The navigator’s cabin','The bell chamber','The flooded stacks'][id/5-1]);
       assert.equal(await pg.locator('.point').count(),4);

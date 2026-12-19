@@ -36,7 +36,7 @@ const defaultAnswer = p => ({
 }[p.type] || '');
 const emptyBrain = () => ({score:2,streak:0,wins:0,last:'',today:null,playing:false});
 const fresh = () => ({
-  brain:emptyBrain(),misses:[],inquiry:Rooms.restore(),
+  brain:emptyBrain(),misses:[],inquiry:Rooms.restore(),tale:Chronicle.restore(),weekly:null,
   index:0, solved:false, answer:'000', notes:'', hints:{},
   sound:true, motion:!matchMedia('(prefers-reduced-motion: reduce)').matches
 });
@@ -91,8 +91,9 @@ function validate(d) {
   if (!validAnswer(p,a) || (d.solved && a!==p.answer)) throw Error('Invalid progress');
   const hints={};
   puzzles.forEach((_,i)=>{ if ([1,2,3].includes(d.hints?.[i])) hints[i]=d.hints[i] });
+  const count=d.index+Number(d.solved),inquiry=Rooms.restore(d.inquiry,count);
   return {index:d.index,solved:d.solved,answer:a,notes:d.notes,sound:d.sound,motion:d.motion,hints,
-    misses:misses(p,d.misses),brain:readBrain(d,hints),inquiry:Rooms.restore(d.inquiry,d.index+Number(d.solved))};
+    misses:misses(p,d.misses),brain:readBrain(d,hints),inquiry,tale:Chronicle.restore(d.tale,count,inquiry),weekly:Weekly.restore(d.weekly)};
 }
 let state;
 try { state=validate(JSON.parse(localStorage.getItem(key))) } catch { state=fresh() }
@@ -149,6 +150,7 @@ function switchMode(playing){
   close();draw();
   if(run().solved)solution();
 }
+$('weekly').onclick=()=>{play('book');Weekly.open()};
 $('daily').onclick=()=>{play('book');switchMode(!isDaily())};
 function draw(){
   Rooms.hide();
@@ -410,12 +412,14 @@ function solution(){
   const title=last?'All safe at dawn':end?'Case solved':p.type==='lock'?'Unlocked':'Puzzle solved';
   show(title,'<p class="discovery">'+p.find+'</p><div class="inset"><b>How it works</b><p>'+p.why+'</p></div>'+
     (last?Rooms.epilogue():'')+
-    '<button class="gold wide" id="next">'+(last?'View casebook':end?'Next case':'Next puzzle')+'</button>',
+    '<button class="gold wide" id="next">'+(end?'Continue story':'Next puzzle')+'</button>',
     last?'20 of 20 solved':p.name);
   $('next').onclick=()=>{
-    if(last) return book();
-    continueStory();
-    if(end) Rooms.open(p.chapter+1,{arrival:true});
+    if(!end)return continueStory();
+    Chronicle.converse(p.chapter,()=>{
+      continueStory();
+      Rooms.open(p.chapter+1,{arrival:true});
+    });
   };
 }
 function hint(advance=false){
@@ -440,6 +444,7 @@ function book(tab='cases',chapter=puzzles[state.index].chapter){
     content='<div class="inset clue-copy"><b>'+p.name+'</b><p>'+p.story+'</p><p>'+p.clue.join('<br>')+'</p></div>'+
       '<label for="memo">Detective’s notes</label><textarea id="memo" maxlength="5000" rows="7" placeholder="Write down clues, try a calculation, or track a theory…"></textarea><p class="small" id="saved"></p>';
   }else{
+    content+=Chronicle.buttons();
     content+=cases.map((c,i)=>{
       const solved=puzzles.slice(0,count).filter(q=>q.chapter===i).length;
       const locked=i>puzzles[state.index].chapter;
@@ -466,6 +471,8 @@ function book(tab='cases',chapter=puzzles[state.index].chapter){
     $('memo').oninput=()=>{state.notes=$('memo').value;save();status()};
     status();
   }else{
+    $('rank').onclick=Chronicle.medals;
+    $('paths').onclick=Chronicle.paths;
     $('inside').querySelectorAll('[data-chapter]').forEach(b=>b.onclick=()=>book('cases',chapter===+b.dataset.chapter?-1:+b.dataset.chapter));
     $('inside').querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>{
       const index=+b.dataset.detail;
@@ -490,7 +497,7 @@ function settings(){
   $('motion').onchange=e=>{state.motion=e.target.checked;controls();save()};
   $('transfer').onclick=transfer;
   $('restart').onclick=()=>{
-    show('Start over?','<p>This erases your story, inventory, daily streak, difficulty history and notes on this browser. You can transfer a copy first in Settings.</p><button class="wide gold" id="cancel">Keep playing</button><button class="textBtn" id="erase">Erase and restart</button>');
+    show('Start over?','<p>This erases your story, inventory, endings, medals, weekly cases, daily streak, difficulty history and notes on this browser. You can transfer a copy first in Settings.</p><button class="wide gold" id="cancel">Keep playing</button><button class="textBtn" id="erase">Erase and restart</button>');
     $('cancel').onclick=close;
     $('erase').onclick=()=>{state={...fresh(),motion:state.motion,sound:state.sound};close();draw()};
   };
@@ -551,6 +558,7 @@ function dailyResults(){
   $('levelInfo').onclick=dailyStats;
 }
 function checkDay(){
+  Weekly.refresh();
   if(dialog.open||Entrance.moving||!$('arrival').hidden)return;
   if(isDaily()&&run().day!==Daily.dateKey())draw();
   else dailyNavigation();

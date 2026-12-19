@@ -1,6 +1,6 @@
 # Cipher Cove
 
-A solo mystery game with twenty story puzzles, five explorable scenes, and a daily challenge. There is no timer. Each solution unlocks the next lead.
+A solo mystery game with twenty story puzzles, seven explorable locations, five endings, daily challenges and weekly mysteries. There is no timer.
 
 [Download the offline game](https://github.com/Vasanth1602/codex_test/raw/refs/heads/main/downloads/Cipher-Cove-offline.html) · [Watch the entrance without spoilers](media/Cipher-Cove-entrance.mp4)
 
@@ -18,6 +18,16 @@ Solve the first lock to step through the lighthouse door. Tap the glowing spot o
 
 Progress and notes are stored in localStorage on this browser and origin. Clearing browser data removes the save. Some browsers restrict persistence for local files or in private browsing. To move devices or back up your game, copy your code from Settings → Transfer progress. Importing replaces the receiving browser’s current progress after confirmation. Keep the code private because it contains your notes.
 
+## Choices and endings
+
+At the end of each case, choose **Continue story** to speak with Iris, Finn, Kit or Ada. Your first three decisions shape the rescue effort and your last reply determines how the story ends. Visit **Casebook → Decisions** to review your choices or catch up on conversations from an older save.
+
+After solving all twenty puzzles, replay the conversations from **Decisions** to discover the other endings. Replaying keeps your discoveries, earned endings, rank and puzzle scores. If you step away during a replay, pick up at the next conversation in **Decisions**.
+
+Two optional locations hide the evidence for a fifth ending. After five story puzzles, open **Explore → Places** and visit the salt glasshouse. The tide observatory unlocks after ten puzzles. Inspect the three clues at each location and try the journal and telegraph. Collect both pieces of evidence to unlock an extra reply in the last conversation.
+
+Select your rank in the Casebook to see twelve achievements and what you still need for each one. Every three medals earn a promotion. The five ranks run from Shore scout to Keeper of the Cove.
+
 ## The lost logbook
 
 Select **Explore** on the first screen to search the shore. The keeper’s study, the navigator’s cabin, the bell chamber and the flooded stacks open as you solve the story. Each room has four labelled objects to inspect. Select a marker again to return to the room description. Look for signals, examine objects and try the mechanisms. The gold button continues the main story at any time.
@@ -27,6 +37,12 @@ Open **Inventory** to inspect your finds. Select two objects and choose **Combin
 Recovering the logbook adds a passage to the ending. The shore has a separate keepsake. Exploration is optional and has no effect on daily difficulty or streaks. Older saves unlock rooms based on story progress. The transfer code includes your finds and unfinished room sequences.
 
 Room ambience follows the sound setting. The animation setting covers the weather, lighting and item effects. All sound and light clues also have text equivalents.
+
+## Weekly mystery
+
+Select **Weekly** to investigate a three-part mystery. Reconstruct the watch list from four names, locate a locker using distances on a grid, then use both answers to identify the witness. Each step has a hint. Select a name a second time to remove it from the watch list.
+
+A new puzzle set arrives every Monday at local midnight. Eight short stories rotate, with puzzles generated from the week’s date. The case works offline and saves your place until the next week. A solved case counts once and can be reviewed for the rest of that week. Playing never changes daily difficulty, streaks or the current story answer.
 
 ## Daily brain challenge
 
@@ -42,6 +58,7 @@ After editing the game, run `node offline.cjs downloads/Cipher-Cove-offline.html
 
 - `dist/cases.js` contains the story, clues, hints and answers. Reading it reveals the solutions.
 - `dist/daily.js` generates the daily flags, weighing, map, lantern and lock puzzles.
+- `dist/story.js` contains character dialogue, endings and achievements. `dist/weekly.js` generates the weekly case. `dist/story.css` styles the new locations, decisions and weekly puzzles.
 - `dist/entrance.js` projects the door, masonry and room through one moving camera and synthesizes hinge and footstep sounds.
 - `dist/rooms.js` defines the rooms, object interactions, soundscapes, inventory recipes, and save validation. `dist/rooms.css` places the controls on each illustration.
 - `dist/game.js` draws the puzzle controls, plays sound effects and handles saving.
@@ -49,4 +66,6 @@ After editing the game, run `node offline.cjs downloads/Cipher-Cove-offline.html
 - `node test/logic.cjs` checks the answers, including an exhaustive search for the ordering, code, lamp and crossing puzzles.
 - After generating the offline file, run `node test/offline.cjs` with Playwright and Chromium installed. Set `CHROMIUM_PATH` if Chromium is outside /usr/bin/chromium. Run `node test/daily.cjs` to check a year of daily puzzles at all five levels and `node test/daily-browser.cjs` to check transfers, scoring, midnight and the fallback note. The browser test renders the document in memory with a storage test double and completes all puzzles at desktop and phone sizes.
 - Run `node test/entrance.cjs` on the generated offline file to check the first walk, skipping, reduced motion, reloads and replay from both story and daily puzzles.
-- Run `node test/rooms.cjs` to exercise all 20 objects, combining evidence, travelling between rooms, the extra ending, and save compatibility on desktop and phone.
+- Run `node test/rooms.cjs` to exercise the original 20 objects, combining evidence, travelling between rooms, the extra ending, and save compatibility on desktop and phone.
+- Run `node test/weekly.cjs` to verify that each stage has exactly one solution across 520 weeks.
+- Run `node test/story.cjs` to check the eight new objects, both mechanisms, all five endings, medals, weekly progression, Monday rollover and save compatibility.

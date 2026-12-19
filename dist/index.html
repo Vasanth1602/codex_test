@@ -4,18 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#071d2b">
-  <meta name="description" content="Follow a vanished lighthouse keeper through four illustrated mysteries. Play the daily brain challenge or investigate a mystery through twenty puzzles.">
+  <meta name="description" content="Follow a vanished lighthouse keeper through four illustrated mysteries. Discover five endings, visit seven locations and solve a new mystery every week.">
   <title>Cipher Cove</title>
   <link rel="icon" type="image/svg+xml" href="assets/compass.svg">
   <link rel="preload" href="assets/paper.webp" as="image">
   <link rel="preload" href="assets/entrance.webp" as="image">
   <link rel="stylesheet" href="game.css?v=4">
-  <link rel="stylesheet" href="rooms.css?v=1">
+  <link rel="stylesheet" href="rooms.css?v=2">
+  <link rel="stylesheet" href="story.css?v=1">
   <script defer src="cases.js"></script>
   <script defer src="daily.js"></script>
   <script defer src="entrance.js"></script>
-  <script defer src="rooms.js?v=1"></script>
-  <script defer src="game.js?v=4"></script>
+  <script defer src="weekly.js?v=1"></script>
+  <script defer src="story.js?v=1"></script>
+  <script defer src="rooms.js?v=2"></script>
+  <script defer src="game.js?v=5"></script>
 </head>
 <body>
   <div id="scene" aria-hidden="true"></div>
@@ -42,6 +45,7 @@
     <div class="wordmark"><img src="assets/compass.svg" alt=""><span>Cipher Cove</span></div>
     <nav aria-label="Investigation tools">
       <button class="book" id="explore"><i data-icon="compass"></i>Explore</button>
+      <button class="book" id="weekly" aria-label="Weekly mystery"><i data-icon="Star"></i>Weekly</button>
       <button class="book daily" id="daily" aria-label="Daily brain challenge"><i data-icon="calendar"></i>Daily</button>
       <button class="book" id="book" aria-label="Casebook" title="Casebook"><i data-icon="book"></i><span>Casebook</span></button>
       <button class="circle" id="notes" aria-label="Read clue and notes" title="Read clue and notes"><i data-icon="notes"></i></button>

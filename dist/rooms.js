@@ -29,9 +29,21 @@ const Rooms=(()=>{
       intro:'Seawater is seeping into the map vault. Save the missing logbook before the ink washes away.',
       goal:'log',spots:[
         ['sphere','Globe',30,40],['door','Vault',50,36],['valve','Valve',67.5,41],['box','Box',50,62]
+      ]},
+    {art:'glasshouse',title:'The salt glasshouse',at:5,
+      intro:'Mara’s field journal has a curious lock. Trace three watering instructions through the glasshouse.',
+      goal:'swallow',spots:[
+        ['cage','Birdcage',26,41],['window','Swallow',50,25],['lilies','Lilies',72,43],['journal','Journal',50,63]
+      ]},
+    {art:'observatory',title:'The tide observatory',at:10,
+      intro:'The last telegram from the night of the flood is caught in a machine that tracks sea and sky.',
+      goal:'telegram',spots:[
+        ['tide','Tide dial',28.5,48],['stars','Telescope',49,31],['crescent','Moon',69,28],['radio','Telegraph',56,62]
       ]}
   ];
   const objects={
+    swallow:['Paper swallow','A folded swallow slips from the spine. Pinholes dot its wings. Mara wrote “Lay me across the last telegram.”','Sun'],
+    telegram:['Telegram','The paper reads “SECOND LINE IN SERVICE.” Below Mara’s signature is a jumble of letters the size of a folded bird.','Star'],
     postcard:['Postcard','The first keeper and her daughter on the steps. The child is holding a tiny brass telescope. On the back, “For Ada, who always looks twice.”','Moon'],
     lens:['Smoked lens','A dark glass disc from under the teacup. It needs a tube to focus the light.','Sun'],
     tube:['Brass tube','A hollow telescope from the lamp base. A small circle of glass is missing.','compass'],
@@ -55,7 +67,7 @@ const Rooms=(()=>{
     key:['ticking'],plate:['key'],drained:['plate'],log:['drained']
   };
   const loot=[['postcard'],['lens','tube','scope'],['line','hook','grapple','course','grate','cog'],
-    ['ticking','key'],['plate','drained','log']];
+    ['ticking','key'],['plate','drained','log'],['swallow'],['telegram']];
   const codes=[['.--','Fog ahead','--.'],['-..','Pilot needed','.-.'],['..-','Clear passage','...']];
   const seals=puzzles.filter(q=>q.seal).map(q=>q.seal.split(' '));
   const trials={
@@ -85,6 +97,8 @@ const Rooms=(()=>{
       for(const [id] of spots){
         if(list('seen').includes(id))seen.push(id);
         const t=trials[id],v=raw?.drafts?.[id];
+        if(typeof v==='string'&&((id==='journal'&&/^[0-4]{3}$/.test(v))||
+            (id==='radio'&&/^[0-7]{3}$/.test(v))))drafts[id]=v;
         if(t&&typeof v==='string'&&v.length<=t.solution.length&&/^\d+$/.test(v)&&
            [...v].every(d=>Number(d)<t.symbols.length))drafts[id]=v;
       }
@@ -146,14 +160,14 @@ const Rooms=(()=>{
       for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
       const noise=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),level=ctx.createGain();
       noise.buffer=buffer;noise.loop=true;
-      filter.frequency.value=[720,260,1400,300,530][current];
-      level.gain.value=[.065,.042,.046,.021,.046][current];
+      filter.frequency.value=[720,260,1400,300,530,910,410][current];
+      level.gain.value=[.065,.042,.046,.021,.046,.033,.04][current];
       noise.connect(filter).connect(level).connect(bus);loop(noise);
       const swell=ctx.createOscillator(),amount=ctx.createGain();
-      swell.frequency.value=[.14,.19,.09,.12,.21][current];amount.gain.value=level.gain.value*.65;
+      swell.frequency.value=[.14,.19,.09,.12,.21,.25,.16][current];amount.gain.value=level.gain.value*.65;
       swell.connect(amount).connect(level.gain);loop(swell);
       // A quiet suspended chord. Each location has a different tonal centre.
-      const root=[98,110,82.41,146.83,130.81][current];
+      const root=[98,110,82.41,146.83,130.81,164.81,123.47][current];
       for(const [ratio,rate] of [[1,.081],[1.5,.113],[2.25,.047]]){
         const voice=ctx.createOscillator(),tremolo=ctx.createOscillator();
         const volume=ctx.createGain(),depth=ctx.createGain();
@@ -289,13 +303,16 @@ const Rooms=(()=>{
     if(selected){selected=null;inspect()}else depart();
   });
   function places(){
-    show('Places',rooms.map((r,i)=>`<button class="chapter" data-place="${i}" ${unlocked(i)?'':'disabled'}>
+    show('Places',rooms.map((r,i)=>(i===5?'<div class="eyebrow detour">Hidden ending</div>':'')+`<button class="chapter" data-place="${i}" ${unlocked(i)?'':'disabled'}>
       ${icon(!unlocked(i)?'lock':have(r.goal)?'check':'compass')} ${r.title}
       <span class="small">${!unlocked(i)?'After '+r.at:i===current?'Here':'Visit'}</span></button>`).join('')+
-      '<p class="small">Solve story puzzles to reach new places. Travelling keeps your current answer.</p>','The lost logbook');
+      '<p class="small">Solve story puzzles to reach new places. Travelling keeps your current answer.</p>','Chart of the cove');
     el('inside').querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>{close();travel(+b.dataset.place)});
   }
   function lead(){
+    if(!stage.hidden&&current===5&&!have('swallow'))return 'The cage gives the ivy count, the lilies give their own, and the window gives the fern count. Each control waters two plants.';
+    if(!stage.hidden&&current===6&&!have('telegram'))return 'Read the tide dial first. Each tap turns a pointer one eighth of a circle clockwise. The moon and telescope tell you how far to turn.';
+    if(!stage.hidden&&current>=5)return have('swallow')&&have('telegram')?'Both pieces are safe. Show them to Ada at the end of the story.':'Find the other half of Mara’s message in the '+(have('swallow')?'observatory.':'glasshouse.');
     if(!unlocked(1))return 'Turn the brass dials on the lighthouse door to reach the study. The tin on shore is a separate keepsake.';
     if(!have('lens'))return 'In the study, look under the saucer for a piece of dark glass.';
     if(!have('tube'))return 'Match the ship’s flashes with the signal book and send the reply from the study lamp.';
@@ -315,7 +332,7 @@ const Rooms=(()=>{
     return 'The logbook is safe. Its final page is in your inventory.';
   }
   function help(){
-    show('The lost logbook','<p>Ada’s rescue log vanished in the flood. Trace its path through the four rooms. This investigation is optional.</p>'+
+    show(current>=5?'Mara’s message':'The lost logbook',(current>=5?'<p>Collect both pieces to open a new reply to Ada at the sea gate.</p>':'<p>Ada’s rescue log vanished in the flood. Trace its path through the four rooms. This investigation is optional.</p>')+
       '<div class="inset"><b>Next lead</b><p>'+lead()+'</p></div>'+
       '<p>Inspect glowing markers to find evidence. Select two objects in Inventory to combine them. Visit earlier rooms through Places. Use the gold button to resume the main story.</p>'+
       (visit.landing?'<details><summary>How the lock opened</summary><p>'+puzzles[0].why+'</p></details>':'')+
@@ -337,7 +354,7 @@ const Rooms=(()=>{
         <div id="itemInfo" role="status"></div>
         ${items.length>1?'<button class="gold wide" id="combine">Combine</button>':''}
         <button class="textBtn" id="putAway">${back?'Back to casebook':'Back to room'}</button>`,
-        'The lost logbook · '+rooms.slice(1).filter(r=>have(r.goal)).length+' of 4');
+        'The lost logbook · '+rooms.slice(1,5).filter(r=>have(r.goal)).length+' of 4');
       const update=msg=>{
         el('itemInfo').textContent=msg||(chosen.length===1?objects[chosen[0]][1]:chosen.length===2?
           chosen.map(id=>objects[id][0]).join(' + '):items.length?'Select a find to examine it, or two to combine.':'');
@@ -466,6 +483,50 @@ const Rooms=(()=>{
       stage.querySelector('h2').focus({preventScroll:true});
     };
   }
+  // The two annexes share three persistent dials. The journal controls are coupled.
+  function mechanism(garden){
+    const id=garden?'journal':'radio',prize=garden?'swallow':'telegram';
+    if(have(prize))return award(prize);
+    const values=(info().drafts[id]||'000').split('').map(Number);
+    const names=garden?['Ivy','Lily','Fern']:['Wave','Moon','Star'];
+    const bearings=['N','NE','E','SE','S','SW','W','NW'];
+    const instruction=garden?'Water a plant and its neighbour on the right. Fern also waters Ivy. After 4 comes 0.':
+      'Tap to turn 45° clockwise. Match all three instruments.';
+    panel(garden?'Water the specimens':'Align the pointers',
+      '<div class="instruments">'+names.map((name,i)=>'<button data-control="'+i+'"><span>'+name+'</span>'+
+        '<div class="reading"></div></button>').join('')+'</div><p id="prompt" role="status"></p>'+
+        '<div class="keys"><button id="clearDials">Reset</button><button id="tryDials">'+(garden?'Open journal':'Receive')+'</button></div>');
+    function update(){
+      stage.querySelectorAll('[data-control]').forEach((b,i)=>{
+        const n=values[i],label=garden?n:bearings[n];
+        b.setAttribute('aria-label',names[i]+' '+label);
+        b.querySelector('.reading').innerHTML=(garden?'<span class="drops">'+[1,2,3,4].map(k=>'<i class="'+(k<=n?'full':'')+'"></i>').join('')+'</span>':
+          '<span class="bearing" style="--turn:'+n*45+'deg">↑</span>')+'<b>'+label+'</b>';
+      });
+      el('prompt').textContent=instruction;
+    }
+    function record(){
+      info().drafts[id]=values.join('');
+      update();save();play('dial');
+    }
+    stage.querySelectorAll('[data-control]').forEach((b,i)=>b.onclick=()=>{
+      values[i]=(values[i]+1)%(garden?5:8);
+      const next=(i+1)%3;
+      if(garden)values[next]=(values[next]+1)%5;
+      record();
+    });
+    el('clearDials').onclick=()=>{values.fill(0);record()};
+    el('tryDials').onclick=()=>{
+      if(values.join('')!==(garden?'343':'137')){
+        el('prompt').textContent=garden?'The clasp holds. Check the counts at the cage, lilies and swallow.':'Only static. Start from the tide dial, then set the moon and star.';
+        play('bad');return;
+      }
+      delete info().drafts[id];
+      collect(prize);inspect();
+      stage.querySelector('h2').focus({preventScroll:true});
+    };
+    update();
+  }
   function inspect(){
     cancelEffects();sync();
     stage.classList.toggle('steering',selected==='helm'&&have('course')&&!have('grate'));
@@ -473,10 +534,18 @@ const Rooms=(()=>{
     const r=rooms[current];
     if(!selected){
       const done=have(r.goal);
-      textPanel(r.title,done?lead():r.intro,done?'Investigation complete':current===0?'Sundial Beach':cases[current-1].name);
+      textPanel(r.title,done?lead():r.intro,done?'Investigation complete':current===0?'Sundial Beach':current>=5?'Mara’s message':cases[current-1].name);
       return;
     }
     switch(selected){
+      case 'cage':return textPanel('A cage full of ivy','In place of a bird, ivy trails over the perch. Three drops are cut into its copper label.');
+      case 'window':return textPanel('A bird of blue glass','The swallow carries a fern frond in its beak. Three glass raindrops hang from the frond.');
+      case 'lilies':return textPanel('A thirsty bloom','Four drops are painted on the lily pot. A little arrow on the rim points to a drawing of a fern.');
+      case 'journal':return mechanism(true);
+      case 'tide':return textPanel('The tide rises','The needle on the tide dial points northeast. Set the Wave pointer to match it.');
+      case 'crescent':return textPanel('A silver crescent','“The Moon leads the Wave by a quarter turn clockwise.” A compass rose is stamped into the metal.');
+      case 'stars':return textPanel('Through the telescope','The guide star lies exactly opposite the Moon on the instrument’s compass.');
+      case 'radio':return mechanism(false);
       case 'beacon':
         return textPanel('A star in the glass','Halfway up the cliff, a star is cut into the lantern glass. Its light sweeps over the water.');
       case 'surf':

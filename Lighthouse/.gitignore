@@ -1,0 +1,11 @@
+/Binaries/
+/Intermediate/
+/Saved/
+/DerivedDataCache/
+/Content/Generated/
+/Content/Field/*.uasset
+/build/
+.vs/
+*.sln
+__pycache__/
+/view?.png

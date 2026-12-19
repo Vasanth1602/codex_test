@@ -1,0 +1,37 @@
+CIPHER COVE    /    THE LAST WATCH
+
+The Marlin is adrift. The keeper is missing. Bring the lighthouse back to life.
+
+Extract the whole folder first. Run CipherCove.exe on Windows x64 or
+./CipherCove on Linux x64 with OpenGL 3.3. Keep Content and Standalone
+next to the executable. No network connection or Unreal installation is needed
+for this standalone C++ version.
+
+ENTER or click       Begin or continue
+Mouse / arrows       Look around
+W A S D              Walk
+Left Shift           Run
+E or left click      Use the object at the gold reticle
+F                    Flashlight
+Tab                  Review your evidence and current lead
+A / D at the wheel   Pan the beam
+W / S at the wheel   Tilt up / down
+E at the wheel       Leave the controls
+M                    Mute / restore sound
+F11                  Fullscreen on / off
+Esc                  Close journal or pause
+Q in menu            Quit
+Hold R in menu       Restart the investigation and replace your checkpoint
+
+Look down into open drawers and boxes. To climb, follow the outside curve of
+the staircase. There are two flights with a quarter-circle landing between them.
+You can always turn around and retrace your steps. Tab gives the next lead.
+After the rescue, check the radio for a final message.
+
+Progress saves after discoveries. Continuing starts you in the chart room
+after you have opened the lighthouse. Windows stores CipherCove-Watch.sav
+in the Local AppData folder. Linux uses the home folder. The browser edition
+and Unreal project have separate saves.
+
+Includes intermittent lightning and thunder. This is a first playable chapter.
+The credits and licenses for raylib and the fonts are under Standalone.

@@ -6,6 +6,10 @@ A solo mystery game with twenty story puzzles, seven explorable locations, five 
 
 ![The first puzzle, a lighthouse door with a brass combination lock and a handwritten clue](media/Cipher-Cove.png)
 
+## First-person PC chapter
+
+[The Last Watch](Lighthouse/README.md) is a separate 3D investigation on Sundial Pier. Explore the lighthouse on foot, find the missing fuse and steer the beam to rescue the Marlin. The folder contains the Unreal Engine 5.5 project and a standalone C++ renderer. The browser edition below keeps its own saves.
+
 ## Play
 
 Download the [single-file edition](downloads/Cipher-Cove-offline.html) and open the saved HTML file in your browser. On GitHub, use **Download raw file** if you see the source code instead of the download.

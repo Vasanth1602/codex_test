@@ -87,6 +87,11 @@ async function play(mobile){
     assert.equal((await data()).solved,true,'solved puzzle '+id);
     if(id===1||id===20)await shot('solved'+id);
     await press('#next');
+    if([5,10,15].includes(id)){
+      assert.equal(await pg.locator('#arrival h2').textContent(),['The navigator’s cabin','The bell chamber','The flooded stacks'][id/5-1]);
+      assert.equal(await pg.locator('.point').count(),4);
+      await press('#arrival #next');
+    }
   }
   assert.match(await pg.locator('#inside').textContent(),/20 of 20/);
   await press('#close');await press('#settings');await press('#restart');await press('#cancel');

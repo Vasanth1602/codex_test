@@ -9,11 +9,13 @@
   <link rel="icon" type="image/svg+xml" href="assets/compass.svg">
   <link rel="preload" href="assets/paper.webp" as="image">
   <link rel="preload" href="assets/entrance.webp" as="image">
-  <link rel="stylesheet" href="game.css?v=3">
+  <link rel="stylesheet" href="game.css?v=4">
+  <link rel="stylesheet" href="rooms.css?v=1">
   <script defer src="cases.js"></script>
   <script defer src="daily.js"></script>
   <script defer src="entrance.js"></script>
-  <script defer src="game.js?v=3"></script>
+  <script defer src="rooms.js?v=1"></script>
+  <script defer src="game.js?v=4"></script>
 </head>
 <body>
   <div id="scene" aria-hidden="true"></div>
@@ -39,6 +41,7 @@
   <header>
     <div class="wordmark"><img src="assets/compass.svg" alt=""><span>Cipher Cove</span></div>
     <nav aria-label="Investigation tools">
+      <button class="book" id="explore"><i data-icon="compass"></i>Explore</button>
       <button class="book daily" id="daily" aria-label="Daily brain challenge"><i data-icon="calendar"></i>Daily</button>
       <button class="book" id="book" aria-label="Casebook" title="Casebook"><i data-icon="book"></i><span>Casebook</span></button>
       <button class="circle" id="notes" aria-label="Read clue and notes" title="Read clue and notes"><i data-icon="notes"></i></button>

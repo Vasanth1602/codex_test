@@ -1,6 +1,6 @@
 # Cipher Cove
 
-A solo mystery game with four illustrated locations and twenty handcrafted puzzles. There is no timer. Each solution unlocks the next lead.
+A solo mystery game with twenty story puzzles, five explorable scenes, and a daily challenge. There is no timer. Each solution unlocks the next lead.
 
 [Download the offline game](https://github.com/Vasanth1602/codex_test/raw/refs/heads/main/downloads/Cipher-Cove-offline.html) · [Watch the entrance without spoilers](media/Cipher-Cove-entrance.mp4)
 
@@ -18,6 +18,16 @@ Solve the first lock to step through the lighthouse door. Tap the glowing spot o
 
 Progress and notes are stored in localStorage on this browser and origin. Clearing browser data removes the save. Some browsers restrict persistence for local files or in private browsing. To move devices or back up your game, copy your code from Settings → Transfer progress. Importing replaces the receiving browser’s current progress after confirmation. Keep the code private because it contains your notes.
 
+## The lost logbook
+
+Select **Explore** on the first screen to search the shore. The keeper’s study, the navigator’s cabin, the bell chamber and the flooded stacks open as you solve the story. Each room has four labelled objects to inspect. Select a marker again to return to the room description. Look for signals, examine objects and try the mechanisms. The gold button continues the main story at any time.
+
+Open **Inventory** to inspect your finds. Select two objects and choose **Combine** to assemble a tool. A tool can reveal an action at another object, sometimes in another room. **Places** revisits any unlocked location. Use **?** for the next lead or **Casebook → Inventory** to review the evidence during a puzzle.
+
+Recovering the logbook adds a passage to the ending. The shore has a separate keepsake. Exploration is optional and has no effect on daily difficulty or streaks. Older saves unlock rooms based on story progress. The transfer code includes your finds and unfinished room sequences.
+
+Room ambience follows the sound setting. The animation setting covers the weather, lighting and item effects. All sound and light clues also have text equivalents.
+
 ## Daily brain challenge
 
 Select Daily to play a puzzle for your local calendar date. Select Story to resume the saved investigation. When you first open a daily puzzle, the game locks its difficulty for the rest of that day. A new challenge appears at local midnight. Use the pencil in the header for a plain-text copy of the current clue and your notebook.
@@ -33,8 +43,10 @@ After editing the game, run `node offline.cjs downloads/Cipher-Cove-offline.html
 - `dist/cases.js` contains the story, clues, hints and answers. Reading it reveals the solutions.
 - `dist/daily.js` generates the daily flags, weighing, map, lantern and lock puzzles.
 - `dist/entrance.js` projects the door, masonry and room through one moving camera and synthesizes hinge and footstep sounds.
+- `dist/rooms.js` defines the rooms, object interactions, soundscapes, inventory recipes, and save validation. `dist/rooms.css` places the controls on each illustration.
 - `dist/game.js` draws the puzzle controls, plays sound effects and handles saving.
 - `dist/game.css` controls the layouts. The bundled fonts include their licenses in `dist/assets/fonts/`.
 - `node test/logic.cjs` checks the answers, including an exhaustive search for the ordering, code, lamp and crossing puzzles.
 - After generating the offline file, run `node test/offline.cjs` with Playwright and Chromium installed. Set `CHROMIUM_PATH` if Chromium is outside /usr/bin/chromium. Run `node test/daily.cjs` to check a year of daily puzzles at all five levels and `node test/daily-browser.cjs` to check transfers, scoring, midnight and the fallback note. The browser test renders the document in memory with a storage test double and completes all puzzles at desktop and phone sizes.
 - Run `node test/entrance.cjs` on the generated offline file to check the first walk, skipping, reduced motion, reloads and replay from both story and daily puzzles.
+- Run `node test/rooms.cjs` to exercise all 20 objects, combining evidence, travelling between rooms, the extra ending, and save compatibility on desktop and phone.

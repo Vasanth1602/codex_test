@@ -13,7 +13,7 @@ button:active:not(:disabled){transform:translateY(1px) scale(.975)}
 svg{width:21px;height:21px;flex:none;pointer-events:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #scene,#scene:after{position:fixed;inset:0;z-index:-1;pointer-events:none}
-#scene{background-size:100% 100%;background-position:center;background-repeat:no-repeat;background-image:url(assets/light.webp)}
+#scene{background-size:100% 100%;background-position:center;background-repeat:no-repeat;background-image:var(--coast)}
 #scene.ship{background-image:url(assets/ship.webp)}
 #scene.clock{background-image:url(assets/clock.webp)}
 #scene.archive{background-image:url(assets/archive.webp)}
@@ -296,7 +296,7 @@ html.plain-ink .paper span+span{margin-top:4px}
 }
 
 /* Lighthouse. The facade is split into a lintel, sill, jambs and hinged slab. */
-:root{--threshold:url(assets/entrance.webp);--office:url(assets/study.webp)}
+:root{--coast:url(assets/light.webp);--threshold:url(assets/entrance.webp);--office:url(assets/study.webp)}
 [hidden]{display:none!important}
 #entrance{position:absolute;inset:0;overflow:hidden;pointer-events:none;background:#140e09}
 #world{position:absolute;top:0;left:50%;height:100%;width:var(--outside);transform:translateX(-50%)}
@@ -345,21 +345,6 @@ body:not(.still) .flame{animation:flicker 3.7s ease-in-out infinite}
 #skip{position:fixed;right:max(22px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));z-index:5;background:#04121ab8;color:var(--ivory);border:1px solid var(--line);font-size:.95rem;min-height:44px;padding:0 20px;border-radius:24px}
 #scene.study{background-image:var(--office);background-position:center;background-size:max(114vw,177.69svh) auto}
 #scene.study:after{background:linear-gradient(#031522b3,transparent 22%,transparent 55%,#010b14bb),radial-gradient(ellipse,#030e1799 0%,transparent 65%)}
-.inside.arrived #scene.study:after{background:linear-gradient(transparent 58%,#050c1185 72%,#020c17f5)}
-.arrived header,.arrived main{display:none}
-#arrival{min-height:100svh;position:relative;text-align:center;display:flex;justify-content:flex-end;align-items:center;flex-direction:column;padding:64svh 16px max(4svh,env(safe-area-inset-bottom));text-shadow:var(--sh)}
-#arrival h2{font-size:clamp(2.65rem,5.6svh,4.2rem);margin:6px 0}
-#arrival p{font-size:1.05rem;max-width:560px;margin:3px auto 18px;text-wrap:balance}
-#arrival .gold{min-width:205px}
-#arrival .textBtn{margin-top:4px;padding:8px 15px;font-size:.965rem}
-#arrival .desk{position:absolute;top:56svh;left:50%;margin:-24px 0 0 -24px;width:48px;height:48px;border-radius:50%;background:#22140891;border:1px solid #ffe5ac;box-shadow:0 0 25px #ffdb72b3}
-.desk span{width:14px;height:14px;border:2px solid #fff7db;background:#f6d598;transform:rotate(45deg);box-shadow:0 0 10px #fff1c7}
-body:not(.still) #arrival .desk{animation:beacon 2.25s ease-in-out infinite}
-@keyframes beacon{50%{box-shadow:0 0 0 9px #ffdda33f,0 0 15px #ffe7b1}}
-#arrival .replayWalk{position:absolute;top:20px;right:20px;display:flex;min-height:44px;border:1px solid #ecbe7670;border-radius:30px;padding:0 16px;color:#ffe6b1;background:#050e16c9}
-#arrival details{margin-top:12px;max-width:480px}
-#arrival summary{cursor:pointer;color:#ffe0a6;font-size:.955rem}
-#arrival details p{font-size:1rem;background:#03111eef;padding:12px 16px;border-radius:10px}
 @media(max-width:720px){
  .outside main{padding-top:calc(73px + env(safe-area-inset-top));padding-bottom:20px}
  .outside h1{font-size:clamp(1.92rem,9.15vw,3rem);margin:7px 0 12px}
@@ -372,9 +357,6 @@ body:not(.still) #arrival .desk{animation:beacon 2.25s ease-in-out infinite}
  .outside .reel i{width:12px;height:12px;transform:translateY(7px) rotate(45deg)}
  .outside .reel button:last-child i{transform:translateY(-8px) rotate(225deg)}
  .outside #actions{margin-top:clamp(25px,4.4svh,44px)}
- #arrival{padding-top:max(62svh,calc(56svh + 34px))}
- #arrival h2{font-size:2.24rem}
- #arrival p{font-size:1rem;max-width:370px}
 }
 @media(max-height:735px){
  .outside main{padding-top:70px;padding-bottom:12px}

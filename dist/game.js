@@ -1,6 +1,10 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const svg = {
+  key:'<circle cx="7" cy="8" r="5"/><path d="m11 12 10 10m-6-6 3-3m0 6 3-3"/>',
+  scope:'<path d="m2 13 5-1 12-9 4 10-15 3-4 3zM7 12l1 4m4-8 2 7"/>',
+  compass:'<circle cx="12" cy="12" r="10"/><path d="m17 7-3 7-7 3 3-7z"/>',
+  bag:'<rect x="3" y="7" width="18" height="14" rx="3"/><path d="M8 7V4h8v3M3 12h18m-10-1v3h2v-3"/>',
   calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5"/>',
   notes:'<path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M9 15l1-4L19 2l3 3-9 9-4 1ZM17 4l3 3"/>',
   Sun:'<circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/>',
@@ -32,7 +36,7 @@ const defaultAnswer = p => ({
 }[p.type] || '');
 const emptyBrain = () => ({score:2,streak:0,wins:0,last:'',today:null,playing:false});
 const fresh = () => ({
-  brain:emptyBrain(),misses:[],
+  brain:emptyBrain(),misses:[],inquiry:Rooms.restore(),
   index:0, solved:false, answer:'000', notes:'', hints:{},
   sound:true, motion:!matchMedia('(prefers-reduced-motion: reduce)').matches
 });
@@ -88,7 +92,7 @@ function validate(d) {
   const hints={};
   puzzles.forEach((_,i)=>{ if ([1,2,3].includes(d.hints?.[i])) hints[i]=d.hints[i] });
   return {index:d.index,solved:d.solved,answer:a,notes:d.notes,sound:d.sound,motion:d.motion,hints,
-    misses:misses(p,d.misses),brain:readBrain(d,hints)};
+    misses:misses(p,d.misses),brain:readBrain(d,hints),inquiry:Rooms.restore(d.inquiry,d.index+Number(d.solved))};
 }
 let state;
 try { state=validate(JSON.parse(localStorage.getItem(key))) } catch { state=fresh() }
@@ -147,9 +151,8 @@ function switchMode(playing){
 }
 $('daily').onclick=()=>{play('book');switchMode(!isDaily())};
 function draw(){
-  document.body.classList.remove('arrived');
-  $('arrival').hidden=true;
-  $('arrival').replaceChildren();
+  Rooms.hide();
+  $('explore').hidden=isDaily();
   const brain=state.brain, day=Daily.dateKey();
   if(isDaily()&&brain.today?.day!==day)brain.today=Daily.start(day,brain.score);
   const r=run();
@@ -365,8 +368,7 @@ dialog.onclick=e=>{if(e.target===dialog) close()};
 function stepInside(replay=false){
   if(Entrance.moving)return;
   close();
-  $('arrival').hidden=true;
-  document.body.classList.remove('arrived');
+  Rooms.hide();
   if(replay){
     p=puzzles[0];
     Entrance.show('door');
@@ -385,30 +387,20 @@ function stepInside(replay=false){
 }
 function arrive(replay){
   Entrance.show('study');
-  document.body.classList.add('arrived');
-  const landing=$('arrival');
-  landing.hidden=false;
   $('inside').replaceChildren();
-  landing.innerHTML=
-    '<button class="desk" aria-label="'+(replay?'Back to game':'Inspect the writing desk')+'"><span></span></button>'+
-    '<div class="eyebrow">The Silent Lighthouse</div><h2 tabindex="-1">The keeper’s study</h2>'+
-    '<p>The tea is still warm. Four brass tiles lie beside the cup.</p>'+
-    '<button id="next" class="gold">'+(replay?'Back to game':'Inspect desk')+'</button>'+
-    '<details><summary>How the lock opened</summary><p>'+puzzles[0].why+'</p></details>'+
-    (state.motion?'<button class="replayWalk">'+icon('reset')+'Replay entrance</button>':'');
-  const leave=()=>{
+  Rooms.open(1,{landing:true,replay,leave:()=>{
     if(!replay){
       state.index=1;state.solved=false;state.misses=[];
       state.answer=defaultAnswer(puzzles[1]);
     }
     play('book');draw();
-  };
-  landing.querySelector('.desk').onclick=leave;
-  $('next').onclick=leave;
-  if(state.motion)landing.querySelector('.replayWalk').onclick=()=>stepInside(replay);
-  if(state.motion)landing.animate([{opacity:0},{opacity:1}],{duration:460});
-  landing.querySelector('h2').focus({preventScroll:true});
-  window.scrollTo(0,0);
+  }});
+}
+$('explore').onclick=()=>Rooms.open(state.index===0&&!state.solved?0:p.chapter+1);
+function continueStory(){
+  state.index++; state.solved=false; state.misses=[];
+  state.answer=defaultAnswer(puzzles[state.index]);
+  close(); play('book'); draw();
 }
 function solution(){
   if(isDaily())return dailyResults();
@@ -417,13 +409,13 @@ function solution(){
   const end=p.step===cases[p.chapter].puzzles.length-1;
   const title=last?'All safe at dawn':end?'Case solved':p.type==='lock'?'Unlocked':'Puzzle solved';
   show(title,'<p class="discovery">'+p.find+'</p><div class="inset"><b>How it works</b><p>'+p.why+'</p></div>'+
+    (last?Rooms.epilogue():'')+
     '<button class="gold wide" id="next">'+(last?'View casebook':end?'Next case':'Next puzzle')+'</button>',
     last?'20 of 20 solved':p.name);
   $('next').onclick=()=>{
     if(last) return book();
-    state.index++; state.solved=false; state.misses=[];
-    state.answer=defaultAnswer(puzzles[state.index]);
-    close(); play('book'); draw();
+    continueStory();
+    if(end) Rooms.open(p.chapter+1,{arrival:true});
   };
 }
 function hint(advance=false){
@@ -441,7 +433,7 @@ function hint(advance=false){
 $('hint').onclick=()=>{play('book');hint()};
 function book(tab='cases',chapter=puzzles[state.index].chapter){
   const count=state.index+Number(state.solved);
-  const tabs='<div class="tabs"><button id="casesTab" aria-pressed="'+(tab==='cases')+'">Cases</button><button id="notesTab" aria-pressed="'+(tab==='notes')+'">Notes</button></div>';
+  const tabs='<div class="tabs"><button id="casesTab" aria-pressed="'+(tab==='cases')+'">Cases</button><button id="inventoryTab" aria-pressed="false">Inventory</button><button id="notesTab" aria-pressed="'+(tab==='notes')+'">Notes</button></div>';
   const seals=puzzles.slice(0,count).filter(q=>q.seal).map(q=>'<span>'+icon(q.seal.split(' ')[0])+q.seal+'</span>').join('');
   let content=seals?'<div class="seals" aria-label="Collected seals">'+seals+'</div>':'';
   if(tab==='notes'){
@@ -465,6 +457,7 @@ function book(tab='cases',chapter=puzzles[state.index].chapter){
   if(tab==='cases'&&count>0)content+='<button id="again" class="textBtn">'+icon('reset')+'Replay entrance</button>';
   show('Casebook',tabs+content,count+' of '+puzzles.length+' puzzles solved');
   if($('again'))$('again').onclick=()=>stepInside(isDaily()||state.index!==0);
+  $('inventoryTab').onclick=()=>Rooms.inventory(()=>book(tab,chapter));
   $('casesTab').onclick=()=>book('cases',chapter);
   $('notesTab').onclick=()=>book('notes',chapter);
   if(tab==='notes'){
@@ -487,9 +480,9 @@ $('book').onclick=()=>{play('book');book()};
 $('notes').onclick=()=>{play('book');book('notes')};
 $('progress').onclick=()=>{play('book');if(isDaily())dailyStats();else book()};
 function settings(){
-  show('Settings','<label class="switch">Sound effects<input type="checkbox" id="sfx" '+(state.sound?'checked':'')+'></label>'+
+  show('Settings','<label class="switch">Sound and ambience<input type="checkbox" id="sfx" '+(state.sound?'checked':'')+'></label>'+
     '<label class="switch">Animations<input type="checkbox" id="motion" '+(state.motion?'checked':'')+'></label>'+
-    '<div class="inset"><b>How to play</b><p>Solve each puzzle to uncover the next lead. Turn a dial by tapping its chevrons, swiping, or typing digits. Reset only clears the current answer.</p><p>Use Hint for a nudge. Select the pencil to read the clue and take notes. The Casebook stores solved evidence.</p></div>'+
+    '<div class="inset"><b>How to play</b><p>Solve each puzzle to uncover the next lead. Turn a dial by tapping its chevrons, swiping, or typing digits. Reset only clears the current answer.</p><p>Explore each room to track down the missing logbook. Select two finds in Inventory to combine them. This optional investigation never changes your daily score.</p><p>Use Hint for a nudge. Select the pencil to read the clue and take notes. The Casebook stores solved evidence.</p></div>'+
     '<p class="small">Daily offers a new puzzle at local midnight. Its level adapts to your hints and retries in both modes.</p>'+
     '<p class="small">Progress saves in this browser. Use a transfer code to continue on a different device.</p>'+
     '<button class="wide side" id="transfer">Transfer progress</button><button class="textBtn" id="restart">Restart investigation</button>');
@@ -497,7 +490,7 @@ function settings(){
   $('motion').onchange=e=>{state.motion=e.target.checked;controls();save()};
   $('transfer').onclick=transfer;
   $('restart').onclick=()=>{
-    show('Start over?','<p>This erases your story, daily streak, difficulty history and notes on this browser. You can transfer a copy first in Settings.</p><button class="wide gold" id="cancel">Keep playing</button><button class="textBtn" id="erase">Erase and restart</button>');
+    show('Start over?','<p>This erases your story, inventory, daily streak, difficulty history and notes on this browser. You can transfer a copy first in Settings.</p><button class="wide gold" id="cancel">Keep playing</button><button class="textBtn" id="erase">Erase and restart</button>');
     $('cancel').onclick=close;
     $('erase').onclick=()=>{state={...fresh(),motion:state.motion,sound:state.sound};close();draw()};
   };

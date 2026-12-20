@@ -46,3 +46,7 @@ effect('horn',6,lambda t,s,n: (s(98)+s(146.6)+.5*s(196)+.25*s(294)+.18*n(47,245)
 effect('click',.34,lambda t,s,n: (s(340)+n(100,1650))*dec(t,32))
 effect('thunder',6.5,lambda t,s,n: (n(33,145)*1.5+n(164,450)*dec(t,1.5))*(1+.3*s(1.3))*dec(t,.6))
 effect('bell',5,lambda t,s,n: sum(s(k)*dec(t,1.1+k/940) for k in [330,334,640,831,1230,1680])+(.38*s(115)+.18*s(171))*np.exp(-((t-3)*1.6)**2))
+# Three individually pitched cast bells, plus the sluice and pump.
+for name,pitch in [('low',220),('mid',277.18),('high',329.63)]:
+    effect(name,2.4,lambda t,s,n:sum(s(pitch*f)*dec(t,1.7+f*.44)/f for f in [1,1.51,2.01,2.68,4.12])+n(2100,3900)*dec(t,57)*.12)
+effect('pump',3.7,lambda t,s,n:(.55*n(45,275)+.12*n(1700,4100)+.53*s(89-22*dec(t,2)))*np.sin(t*np.pi/3.7))

@@ -67,9 +67,13 @@ vec3 surface(vec3 ray,float dist,int kind){
     vec3 albedo=base.rgb*clamp(.51+texel*.83+.12*grain.b,.39,1.33);
     float roof=step(10.,P.z)+step(13.,P.y)+step(4.3,abs(P.x))*step(P.z,3.6);
     float outside=sat(roof+step(9.,P.y)*.42);
+    if(P.z>24.5){
+        bool insideRoom=(P.x< -17.&&P.z<34.)||(P.x>15.&&P.z>31.)||P.z>45.;
+        if(insideRoom)outside=.14;
+    }
     float ndl=max(0.,dot(norm,moon));
     vec3 skyLight=vec3(.54,.745,.96)*(.28+.16*norm.y+outside*(.27+.54*ndl)+state.y*(.16+outside));
-    if(P.x< -5.&&P.y<1.)skyLight*=.48;
+    if(P.x< -5.&&P.y<1.&&P.z<10.)skyLight*=.48;
     vec3 color=albedo*skyLight;
     color+=outside*pow(max(0.,dot(reflect(ray,norm),moon)),31.)*vec3(.19,.27,.39)*(.8-rough);
     for(int i=0;i<count;i++){
@@ -83,14 +87,14 @@ vec3 surface(vec3 ray,float dist,int kind){
         vec3 halfDir=normalize(l-ray);
         float shine=pow(max(0.,dot(norm,halfDir)),105.-rough*112.);
         vec3 lit=albedo*(nl+.09)*2.06+shine*(.8-rough)*1.7;
-        color+=vec3(1.,.61,.273)*lit*att;
+        color+=(rad<0.?vec3(.21,.72,1.):vec3(1.,.61,.273))*lit*att;
     }
     float spot=state.z*cone(ray,1.)*max(0.,dot(norm,-ray))*5.6/(1.+dist*dist*.177);
     color+=vec3(1.,.94,.84)*spot*(albedo+.035);
     vec3 beamRay=P-lens;
     if(state.w>.5)color+=vec3(1.,.87,.62)*smoothstep(.983,.999,dot(normalize(beamRay),beam))*1.37;
     float foot=P.y<0.?1.:.79+.21*smoothstep(0.,.69,mod(P.y,4.5));
-    if(abs(P.y)<.06&&P.z>3.5){
+    if(abs(P.y)<.06&&P.z>3.5&&P.z<24.7){
         vec2 a=P.xz;
         foot*=contact(a-vec2(2.87,4.24),vec2(1.53,.54));
         foot*=contact(a-vec2(-3.7,4.6),vec2(.56));

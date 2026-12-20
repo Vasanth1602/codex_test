@@ -15,6 +15,7 @@ V Game::direction()const{
     return front(yaw)*std::cos(pitch)+up*std::sin(pitch);
 }
 Pose Game::pose(Part p)const{
+    if(p>=Offshore)return districtPose(p);
     Pose a;
     switch(p){
         case Entrance:a.yaw=-door*1.55f;break;
@@ -37,6 +38,10 @@ Pose Game::pose(Part p)const{
     return a;
 }
 bool Game::active(int k)const{
+    if(k==6)return true;
+    if(k==4)return docked();
+    if(k==5)return voyage.memorial;
+    if(k==3&&docked())return false;
     return k==0||(k==1&&powered())||(k==2&&fire)||(k==3&&saved&&(ending<3.5f||std::fmod(8-ending,1.5f)<.73f));
 }
 float Game::lightning()const{
@@ -44,6 +49,20 @@ float Game::lightning()const{
     return bound(1.f-std::abs(t-20.f)*6.f,0,1)+bound(.64f-std::abs(t-20.38f)*5.f,0,1);
 }
 const char* Game::place()const{
+    switch(areaAt(pos.x,pos.z)){
+        case Area::Quay:return "CLIFFSIDE PATH";
+        case Area::Beach:return "LIGHTHOUSE SHORE";
+        case Area::Town:return pos.z<38?"COVE HARBOUR":"COASTAL VILLAGE";
+        case Area::Deck:return "THE MARLIN";
+        case Area::Cabin:return "NAVIGATOR'S CABIN";
+        case Area::Belfry:return "CLOCKTOWER   /   BELL CHAMBER";
+        case Area::Passage:return "UNDERGROUND TUNNEL";
+        case Area::Stacks:return "FLOODED STACKS";
+        case Area::Vault:return "SECRET VAULT";
+        case Area::Glass:return "SALT GLASSHOUSE";
+        case Area::Stars:return "TIDE OBSERVATORY";
+        default:break;
+    }
     if(aiming||pos.y>8.96f)return "LANTERN ROOM";
     if(pos.y>=4.48f)return "KEEPER'S QUARTERS";
     if(pos.x<-5)return "DYNAMO CELLAR";
@@ -51,7 +70,7 @@ const char* Game::place()const{
     return pos.z>3.55f?"CHART ROOM":"TOWER STAIR";
 }
 const char* Game::objective()const{
-    if(saved)return "The Marlin is safe. Three bells for home.";
+    if(saved||pos.z>=24.4f)return districtGoal();
     if(aiming)return "Hold the beam on the Marlin until she signals.";
     if(powered())return "Climb to the lantern and take the wheel.";
     if(inserted)return read?"Throw the breakers in the order from Ada's log.":"The log on the desk has the start sequence.";
@@ -64,6 +83,7 @@ const char* Game::objective()const{
     return "Get inside the lighthouse. The Marlin is adrift.";
 }
 std::string Game::journal()const{
+    if(saved||pos.z>=24.4f)return fieldNotes();
     std::string s=objective();
     s+="\n\nEVIDENCE\n";
     if(!key&&!read)s+="The keeper left the pier lights burning.\n";
@@ -72,7 +92,7 @@ std::string Game::journal()const{
     if(fuse)s+="Fuse wrapper    /    Pull the red tide tables.\n";
     if(passage)s+="Dynamo    /    Port is left. Starboard is right.\n";
     if(powered())s+="Radio    /    A mast light, north-east of the tower.\n";
-    if(saved)s+="Finn    /    Ada took the tunnel to the archive.\n";
+    s+="South of the pier    /    Shore, harbour and village.\n";
     return s;
 }
 const char* Game::prompt()const{
@@ -92,7 +112,7 @@ const char* Game::prompt()const{
         case Signal:return powered()?"Take the signal wheel":"Inspect lamp drive";
         case Stove:return fire?"Close stove damper":"Open stove damper";
         case Bell:return "Ring the fog bell";
-        default:return "";
+        default:return districtPrompt();
     }
 }
 Action Game::target()const{
@@ -100,12 +120,14 @@ Action Game::target()const{
     Action result=None;
     for(const auto& t:world.targets){
         const Action a=t.action;
+        if(a>=MapBoard&&!available(a))continue;
         if((a==OpenDoor&&opened)||(a==OpenChest&&chest)||(a==TakeFuse&&(!chest||fuse))||
            (a==TakeKey&&(!pulled||key))||(a==Book&&passage)||(a==Insert&&inserted)||
            (a>=Left&&a<=Right&&powered())||(a==Signal&&saved))continue;
         V v=t.p;
         if(a==TakeKey||a==OpenDrawer)v.z+=drawer*.55f;
-        if((pos.z>10&&v.z<9.95f)||(pos.x>-5&&v.x<-5)||std::abs(v.y-pos.y)>2.4f)continue;
+        if(a<MapBoard&&((pos.z>10&&v.z<9.95f)||(pos.x>-5&&v.x<-5)))continue;
+        if(a<MapBoard&&std::abs(v.y-pos.y)>2.4f)continue;
         const V d=v-eye();
         const float f=dot(d,direction());
         if(f<.01f||len(d)>2.45f+t.radius)continue;
@@ -122,6 +144,7 @@ void Game::tell(const char* txt,Sound sound,float seconds){
     if(sound!=Quiet)sounds.push_back(sound);
 }
 void Game::act(Action a){
+    if(a>=MapBoard){operate(a);return;}
     switch(a){
     case OpenDoor:opened=true;tell("The keeper's lamp is still warm.",Timber);break;
     case OpenDrawer:pulled=!pulled;tell("",Timber);break;
@@ -161,7 +184,9 @@ void Game::act(Action a){
 bool Game::move(float x,float z){
     float y=pos.y;
     bool allowed=false;
-    if(z>=9.90f){
+    if(z>=24.4f){
+        allowed=districtFloor(x,z,y);
+    }else if(z>=9.90f){
         allowed=z<=24.5f&&std::abs(x)<(z<=13?5.9f:3.32f);
         if(z<10.42f&&z>9.65f&&(!opened||door<.68f||std::abs(x)>.72f))allowed=false;
         y=0;
@@ -211,12 +236,21 @@ void Game::update(Input i,float dt){
         current+=bound(float(on)-current,-dt*1.42f,dt*1.42f);
     };
     ease(door,opened);ease(drawer,pulled);ease(lid,chest);ease(shelf,passage);
+    voyage.animate(dt);
+    flashTime-=dt;
     if(i.book&&!aiming)notes=!notes;
     if(notes)return;
+    if(voyage.steering){steer(i);return;}
     if(ending>0)ending-=dt;
     if(aiming){
         if(i.use&&!saved){aiming=false;lock=0;return;}
-        if(saved){if(ending<=0)aiming=false;return;}
+        if(saved){
+            if(ending<=0){
+                aiming=false;
+                tell("The Marlin has docked. Walk south along the pier to the harbour.",Chime,7);
+            }
+            return;
+        }
         spin+=i.strafe*dt*.57f+i.turn*.55f;
         elevation=bound(elevation+i.walk*dt*.18f+i.look*.4f,-.39f,.14f);
         spin=bound(spin,-1.55f,1.55f);
@@ -246,24 +280,42 @@ void Game::update(Input i,float dt){
     bob+=(distance>.0001f?.029f*std::sin(walkPhase*2)-bob:-bob)*bound(dt*14,0,1);
     focus=target();
     if(i.use){act(focus);focus=target();}
+    if(pos.z>=24.4f&&prev.z<24.4f)tell("Village ahead. East to the clocktower, west to the Marlin. Tab opens your journal.",Quiet,6);
 }
 std::string Game::checkpoint()const{
     // Save milestones, never an in-between animation, camera position or a trapped player.
-    return std::string("COVE2 ")+char('0'+int(opened))+char('0'+int(read))+char('0'+int(key))+
+    return std::string("COVE3 ")+char('0'+int(opened))+char('0'+int(read))+char('0'+int(key))+
         char('0'+int(chest))+char('0'+int(fuse))+char('0'+int(passage))+char('0'+int(inserted))+
-        char('0'+breakers)+char('0'+int(saved));
+        char('0'+breakers)+char('0'+int(saved))+voyage.encode();
+}
+void Game::startHarbour(){
+    if(hasProgress())return;
+    // Same prerequisites as an imported, completed lighthouse save.
+    restore("COVE2 111111131");
+    tell("Finn  /  We made the harbour. Wind the gangplank down and come aboard.",Horn,7);
+}
+bool Game::hasProgress()const{
+    return opened||voyage.encode()!=Voyage{}.encode();
 }
 bool Game::restore(const std::string& data){
-    if(data.size()!=15||data.substr(0,6)!="COVE2 ")return false;
-    const std::string s=data.substr(6);
+    const bool legacy=data.substr(0,6)=="COVE2 ";
+    if(legacy?data.size()!=15:data.size()<15||data.substr(0,6)!="COVE3 ")return false;
+    const std::string s=data.substr(6,9);
     for(size_t n=0;n<s.size();n++)if(s[n]<'0'||s[n]>(n==7?'3':'1'))return false;
     if((s[0]=='0'&&(s[1]=='1'||s[2]=='1'))||(s[8]=='1'&&s[7]!='3'))return false;
     for(int n=3;n<=7;n++)if(s[n]>'0'&&s[n-1]=='0')return false;
+    Voyage restored;
+    if(!legacy&&!restored.decode(data.substr(15),s[8]=='1'))return false;
+    voyage=restored;
     opened=s[0]=='1';read=s[1]=='1';key=s[2]=='1';chest=s[3]=='1';fuse=s[4]=='1';
     passage=s[5]=='1';inserted=s[6]=='1';breakers=s[7]-'0';saved=s[8]=='1';
     door=opened;lid=chest;shelf=passage;
     if(opened){pos={0,0,8};pitch=-.07f;yaw=.1f;}
-    if(saved){spin=shipBearing;elevation=-.129f;}
+    if(saved){
+        spin=shipBearing;elevation=-.129f;
+        pos={0,0,35.95f};yaw=voyage.cog?1.56f:-1.56f;pitch=0;
+        if(voyage.gate&&!voyage.log){pos={20,0,39};yaw=pi;pitch=-.26f;}
+    }
     return true;
 }
 }

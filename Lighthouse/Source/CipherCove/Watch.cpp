@@ -112,9 +112,10 @@ void AWatchPawn::Assemble(UMaterialInterface* Surface)
     TArray<FVector> Drops;
     TArray<int32> Indices;
     TArray<FColor> Colors;
-    for (int32 I=0; I<2900; ++I)
+    for (int32 I=0; I<6400; ++I)
     {
-        const float X=Stream.FRandRange(-16,16), Z=Stream.FRandRange(-8,28);
+        const float X=Stream.FRandRange(-26,26), Z=Stream.FRandRange(-8,57);
+        if (cove::sheltered(X,Z)) continue;
         if (Z<10.9f && X<5.5f && X>-13.6f && Z>-4.5f) continue;
         FVector A = Cm({X,Stream.FRandRange(-1,17),Z});
         for (auto D : {A,A+FVector(0,.47,0),A+FVector(0,-3.6,21)})
@@ -142,7 +143,7 @@ void AWatchPawn::Illuminate()
     {
         auto* Lamp = Attach<UPointLightComponent>(this);
         Lamp->SetWorldLocation(Cm(L.p));
-        Lamp->SetLightColor(FLinearColor(1.f,.47f,.155f));
+        Lamp->SetLightColor(L.kind==6 ? FLinearColor(.14f,.67f,1.f) : FLinearColor(1.f,.47f,.155f));
         Lamp->SetAttenuationRadius(L.reach*100);
         Lamp->SetSourceRadius(13.f);
         // The bulb and housing share a section with the walls.
@@ -193,7 +194,7 @@ void AWatchPawn::UpdateWorld()
         const auto Pose = G.pose(cove::Part(I));
         const auto Origin = Cm(Island->batches[I].pivot+Pose.shift);
         const FVector AxisTilt = I>=cove::SwitchA && I<=cove::SwitchC ? FVector::ForwardVector : -FVector::RightVector;
-        auto Rot = FQuat(FVector::UpVector,Pose.yaw)*FQuat(AxisTilt,Pose.tilt);
+        auto Rot = FQuat(FVector::UpVector,Pose.yaw)*FQuat(AxisTilt,Pose.tilt)*FQuat(FVector::ForwardVector,Pose.roll);
         Sections[I]->SetWorldLocationAndRotation(Origin,Rot);
         Sections[I]->SetVisibility(Pose.visible);
     }
@@ -211,7 +212,7 @@ void AWatchPawn::UpdateWorld()
         PlayEffect(0);
         NextRain = G.time+14;
     }
-    Channels[0]->SetVolumeMultiplier(G.pos.z>10 || G.pos.y>8 ? .45f : .14f);
+    Channels[0]->SetVolumeMultiplier((G.pos.z>10 && !cove::sheltered(G.pos.x,G.pos.z)) || G.pos.y>8 ? .45f : .14f);
     for (auto Id : G.sounds) PlayEffect(Id);
 }
 
@@ -231,6 +232,7 @@ void AWatchPawn::Tick(float Seconds)
     In.use=PC->WasInputKeyJustPressed(EKeys::E)||PC->WasInputKeyJustPressed(EKeys::LeftMouseButton);
     In.book=PC->WasInputKeyJustPressed(EKeys::Tab);
     In.flash=PC->WasInputKeyJustPressed(EKeys::F);
+    if (PC->WasInputKeyJustPressed(EKeys::H)) Session->startHarbour();
     Session->update(In,Seconds);
     UpdateWorld();
     const std::string Snapshot=Session->checkpoint();
@@ -276,6 +278,11 @@ void AWatchHUD::DrawHUD()
     {
         Label(TEXT("A / D    Turn      W / S    Tilt      E    Leave wheel"),H*.79f,1.35f,Gold);
         DrawRect(Gold,W*.5f-75*K,H*.55f,75*K*Game->lock,3*K);
+    }
+    else if (Game->voyage.steering)
+    {
+        const std::string Help=Game->helmHint();
+        Label(UTF8_TO_TCHAR(Help.c_str()),H*.79f,1.35f,Gold);
     }
     else if (Game->focus!=cove::None)
         Label(FString(TEXT("[ E ]    "))+UTF8_TO_TCHAR(Game->prompt()),H*.8f,1.5f,Gold);

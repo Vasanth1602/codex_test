@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 target=${1:-test}
-common=(-std=c++17 -O2 -Wall -Wextra -ISource/CipherCove Source/CipherCove/Cove.cpp Source/CipherCove/Island.cpp)
+common=(-std=c++17 -O2 -Wall -Wextra -ISource/CipherCove Source/CipherCove/Cove.cpp Source/CipherCove/Island.cpp Source/CipherCove/District.cpp Source/CipherCove/Voyage.cpp)
 mkdir -p build
 if [ "$target" = test ]; then
     "${CXX:-g++}" "${common[@]}" Tests/route.cpp -o build/route

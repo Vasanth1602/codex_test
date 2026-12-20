@@ -1,37 +1,47 @@
 CIPHER COVE    /    THE LAST WATCH
 
 The Marlin is adrift. The keeper is missing. Bring the lighthouse back to life.
+When the ship is safe, follow the pier south to investigate the harbour.
 
 Extract the whole folder first. Run CipherCove.exe on Windows x64 or
 ./CipherCove on Linux x64 with OpenGL 3.3. Keep Content and Standalone
-next to the executable. No network connection or Unreal installation is needed
-for this standalone C++ version.
+next to the executable. This edition runs offline without Unreal Engine.
 
-ENTER or click       Begin or continue
+ENTER or click       Begin on the pier or continue a saved investigation
+H on a fresh title   Start in the harbour with the Marlin already rescued
 Mouse / arrows       Look around
 W A S D              Walk
 Left Shift           Run
 E or left click      Use the object at the gold reticle
 F                    Flashlight
 Tab                  Review your evidence and current lead
-A / D at the wheel   Pan the beam
-W / S at the wheel   Tilt up / down
-E at the wheel       Leave the controls
 M                    Mute / restore sound
 F11                  Fullscreen on / off
 Esc                  Close journal or pause
 Q in menu            Quit
 Hold R in menu       Restart the investigation and replace your checkpoint
 
-Look down into open drawers and boxes. To climb, follow the outside curve of
-the staircase. There are two flights with a quarter-circle landing between them.
-You can always turn around and retrace your steps. Tab gives the next lead.
-After the rescue, check the radio for a final message.
+THE LIGHTHOUSE
+Look down into open drawers and boxes. Follow the outside curve of the stairs
+up two flights with a landing between them. At the lamp, use A / D to pan,
+W / S to tilt and E to leave. Hold the red mast light in the beam for two
+seconds. Once the Marlin docks, you can walk back down to the village.
 
-Progress saves after discoveries. Continuing starts you in the chart room
-after you have opened the lighthouse. Windows stores CipherCove-Watch.sav
-in the Local AppData folder. Linux uses the home folder. The browser edition
-and Unreal project have separate saves.
+THE HARBOUR
+The signpost marks the crossroads. Go west to the winch and look for a coil
+of line on the quay. On the Marlin, use A / D to turn the helm, E to set a
+bearing and S to step away. Head east to the clocktower. The tunnel beneath
+it leads to the flooded archive. Bring what you find back to Keepers Hall.
 
-Includes intermittent lightning and thunder. This is a first playable chapter.
-The credits and licenses for raylib and the fonts are under Standalone.
+Look for three marks on the shore. The glasshouse and observatory on the
+south side of the square each hide a piece of evidence. You can keep
+exploring after the first ending and return to the memorial with both pieces.
+
+Progress saves after discoveries and puzzle moves. Earlier lighthouse saves
+work here. You resume at the pier, chart room, harbour or tunnel entrance
+according to your progress. Windows stores CipherCove-Watch.sav in the
+Local AppData folder. Linux uses the home folder. The browser edition and
+Unreal project have separate saves.
+
+Includes intermittent lightning and thunder. Credits and licenses for
+raylib and the fonts are under Standalone.

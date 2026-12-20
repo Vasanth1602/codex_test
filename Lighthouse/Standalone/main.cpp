@@ -65,9 +65,17 @@ struct Renderer {
         const V eye{camera.position.x,camera.position.y,camera.position.z};
         Vector3 dir=Vector3Normalize(Vector3Subtract(camera.target,camera.position));
         Vector4 lamps[24];int count=0;
-        for(auto& l:world.lights)if(g.active(l.kind)&&count<24){
+        // Cull by influence at the camera. Keep the 24 nearest local lights.
+        std::vector<const Light*> nearby;
+        for(const auto& l:world.lights)if(g.active(l.kind))nearby.push_back(&l);
+        std::sort(nearby.begin(),nearby.end(),[&](const Light* a,const Light* b){
+            return len(a->p-eye)-a->reach<len(b->p-eye)-b->reach;
+        });
+        for(auto* light:nearby){
+            if(count>=24)break;
+            const auto& l=*light;
             float flame=1.f+.023f*std::sin(9*g.time+l.p.z)+.014f*std::sin(21*g.time+l.p.x);
-            lamps[count++]={l.p.x,l.p.y,l.p.z,l.reach*flame};
+            lamps[count++]={l.p.x,l.p.y,l.p.z,(l.kind==6?-1.f:1.f)*l.reach*flame};
         }
         Vector2 screen{(float)GetRenderWidth(),(float)GetRenderHeight()};
         Vector4 s{g.time,g.lightning(),float(g.torch),float(g.powered())};
@@ -83,6 +91,7 @@ struct Renderer {
             Pose a=g.pose(Part(i));if(!a.visible||!meshes[i].vertexCount)continue;
             V p=world.batches[i].pivot+a.shift;
             Matrix rot=i>=SwitchA&&i<=SwitchC?MatrixRotateZ(a.tilt):MatrixMultiply(MatrixRotateX(a.tilt),MatrixRotateY(-a.yaw));
+            if(a.roll!=0)rot=MatrixMultiply(rot,MatrixRotateZ(a.roll));
             DrawMesh(meshes[i],material,MatrixMultiply(rot,MatrixTranslate(p.x,p.y,p.z)));
         }
         rlEnableBackfaceCulling();
@@ -91,7 +100,7 @@ struct Renderer {
         auto glow=[&](V p,float r,Color c){
             DrawBillboard(camera,halo,vec(p+unit(eye-p)*.19f),r,c);
         };
-        for(auto& l:world.lights)if(g.active(l.kind)&&l.kind!=1){
+        for(auto& l:world.lights)if(g.active(l.kind)&&l.kind!=1&&l.kind!=6){
             glow(l.p,l.kind==3?13:3,{255,143,43,135});
             glow(l.p,l.kind==3?5:1.18f,{255,192,87,130});
         }
@@ -105,8 +114,9 @@ struct Renderer {
         uint32_t rng=24651;
         auto random=[&](){rng=rng*1664525+1013904223;return float(rng>>8)/16777216.f;};
         for(int j=1;j<4900;j++){
-            float x=std::fmod(random()*36+g.time*1.56f,36.f)-18;
-            float z=random()*36-9;
+            float x=std::fmod(random()*36+g.time*1.56f,36.f)-18+std::floor(eye.x/12)*12;
+            float z=random()*36-18+std::round(eye.z/12)*12;
+            if(sheltered(x,z)||eye.y<0)continue;
             float y=15-std::fmod(random()*16+g.time*(10+j%5),16.f);
             if((z<10.8f&&z>3&&std::abs(x)<5.3f&&y<5.1f)||(z<4&&x*x+z*z<20&&y<13))continue;
             DrawLine3D({x,y,z},{x-.037f,y+.21f,z+.02f},{180,210,238,(unsigned char)(25+(j%40))});
@@ -155,6 +165,7 @@ struct Overlay {
             label(pause?"Resume watch":progress?"Continue watch":"Begin watch",x,by,29,bone,true);
             label("ENTER   /   LEFT CLICK",x,by+52*k,14,mist,false,1.8f);
             if(pause||progress)label("Hold R to start over",x,by+99*k,17);
+            else label("H    Start at the harbour",x,by+99*k,18,gold);
             label("WASD    Walk       Mouse    Look       E    Use       F    Torch       Tab    Journal",mid,h-56*k,18);
             label(std::string("F11   Fullscreen       M   ")+(muted?"Sound on":"Mute")+"       Q   Quit",mid,h-25*k,15,mist);
             return;
@@ -162,7 +173,7 @@ struct Overlay {
         if(g.notes){
             DrawRectangle(0,0,(int)w,(int)h,ink);
             label("Watch journal",mid,h*.22f,54,gold,true);
-            SetTextLineSpacing(int(36*k));
+            SetTextLineSpacing(int(12*k));
             label(g.journal(),mid,h*.325f,21);
             label("TAB    Close journal",mid,h*.842f,17,mist);
             SetTextLineSpacing(2);
@@ -186,6 +197,8 @@ struct Overlay {
                 DrawRing({mid,h/2},17*k,20*k,-90,-90+180*g.lock,62,gold);
                 label("A / D    Turn      W / S    Tilt      E    Leave wheel",mid,h-93*k,20,gold);
             }
+        }else if(g.voyage.steering){
+            label(g.helmHint(),mid,h-113*k,22,gold);
         }else if(hot){
             auto str=std::string("[ E ]    ")+g.prompt();
             float rw=MeasureTextEx(ui,str.c_str(),21*k,k).x+48*k;
@@ -207,7 +220,7 @@ struct Audio {
     void play(const Game& g,bool mute){
         if(!ok)return;
         SetMasterVolume(mute?0.f:.84f);
-        SetSoundVolume(bank[0],g.pos.z>10||g.pos.y>8?.51f:.154f);
+        SetSoundVolume(bank[0],(g.pos.z>10&&!sheltered(g.pos.x,g.pos.z))||g.pos.y>8?.51f:.154f);
         if(!IsSoundPlaying(bank[0]))PlaySound(bank[0]);
         for(auto id:g.sounds){
             SetSoundPitch(bank[id],id==Step?GetRandomValue(86,109)*.01f:1.f);
@@ -235,7 +248,7 @@ void run(bool survey){
     float reset=0,t=0;
     std::string last;
     if(!survey){std::ifstream in(saveFile());std::getline(in,last);}
-    bool progress=game->restore(last)&&game->opened;
+    bool progress=game->restore(last)&&game->hasProgress();
 #ifdef COVE_SURVEY
     int idx=0;
 #endif
@@ -248,7 +261,9 @@ void run(bool survey){
             if(g.notes)g.notes=false;
             else{pause=true;EnableCursor();}
         }else if(title||pause){
-            if(IsKeyPressed(KEY_ENTER)||IsMouseButtonPressed(MOUSE_BUTTON_LEFT)||(pause&&IsKeyPressed(KEY_ESCAPE))){
+            if(title&&!progress&&IsKeyPressed(KEY_H)){
+                g.startHarbour();title=false;DisableCursor();
+            }else if(IsKeyPressed(KEY_ENTER)||IsMouseButtonPressed(MOUSE_BUTTON_LEFT)||(pause&&IsKeyPressed(KEY_ESCAPE))){
                 title=false;pause=false;DisableCursor();
             }
             if(IsKeyPressed(KEY_Q))break;
@@ -279,13 +294,35 @@ void run(bool survey){
         if(title)camera={{6,2.1f,22},{-4.2f,4.75f,5},{0,1,0},56,CAMERA_PERSPECTIVE};
 #ifdef COVE_SURVEY
         if(survey){
-            if(idx>=9)break;
+            if(idx>=23)break;
             if(idx>0){
                 title=false;g.time=1;g.door=idx>=2;g.opened=g.door;
                 V positions[]={{},{2.7f,0,22},{0,0,8.73f},{2.7f,0,6.55f},{0,0,3.1f},{2.8f,4.5f,.85f},{-10.43f,-2.7f,6.8f},{.63f,9,3.02f},{0,9,2.99f}};
                 V points[]={{},{-.5f,4,5},{1.2f,1.59f,3},{2.8f,.92f,4.6f},{-2.85f,2,1.32f},{.11f,5.48f,.2f},{-12.6f,-1.3f,6.8f},{0,10.5f,0},ship};
-                g.pos=positions[idx];V f=unit(points[idx]-g.eye());g.yaw=std::atan2(f.x,-f.z);g.pitch=std::asin(f.y);
+
                 g.drawer=idx==3;g.pulled=g.drawer;g.aiming=idx==8;g.spin=.62f;g.elevation=-.129f;g.breakers=idx>=7?3:0;
+                V look;
+                if(idx<9){
+                    g.pos=positions[idx];look=points[idx];
+                }else{
+                    // Reference views of the linked harbour route. Survey mode never touches a save.
+                    const V scenes[][2]={
+                        {{0,0,26},{0,2,41}},{{7,0,30},{8.4f,1.3f,25}},
+                        {{-9,0,36},{-21,2.9f,36}},{{-21,0,38},{-21,1.6f,31}},
+                        {{-21,0,33.4f},{-21,1.48f,27.8f}},{{19.72f,0,38.7f},{20,1.62f,32}},
+                        {{20,-.54f,41.9f},{20,-2.65f,48.1f}},{{20,-4.2f,51.22f},{20,-2.38f,64}},
+                        {{20,-4.2f,64.5f},{20,-2.48f,69}},{{-8,0,45.6f},{-8,2.13f,54}},
+                        {{6,0,45.65f},{6,2.62f,53}},{{-4,0,37.6f},{-3,3,47}},
+                        {{4,0,36},{20,6,36}},{{0,0,35.95f},{-16,1.7f,35.95f}}
+                    };
+                    g.saved=true;g.voyage.bridge=1;g.voyage.gate=1;g.voyage.pipe=1;
+                    g.voyage.drive=1;g.voyage.drained=idx==17;g.voyage.seals=idx==17?3:0;
+                    g.voyage.animate(10);
+                    g.pos=scenes[idx-9][0];look=scenes[idx-9][1];
+                }
+                V f=unit(look-g.eye());g.yaw=std::atan2(f.x,-f.z);g.pitch=std::asin(f.y);
+                if(idx==22)g.notes=true;
+                g.time=12;
                 g.focus=g.target();
                 camera={vec(g.eye()),vec(g.eye()+g.direction()),{0,1,0},67,CAMERA_PERSPECTIVE};
             }

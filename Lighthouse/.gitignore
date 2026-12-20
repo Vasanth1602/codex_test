@@ -8,4 +8,4 @@
 .vs/
 *.sln
 __pycache__/
-/view?.png
+/view[0-9]*.png

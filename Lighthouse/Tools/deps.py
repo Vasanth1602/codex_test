@@ -3,11 +3,14 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import tarfile
 import tempfile
 import urllib.request
+import urllib.error
+import time
 import zipfile
 
 LOCK = json.loads(Path(__file__).with_name('dependencies.json').read_text())
@@ -19,14 +22,29 @@ def audit():
     req = urllib.request.Request('https://api.osv.dev/v1/querybatch',
                                  data=json.dumps(body).encode(),
                                  headers={'Content-Type': 'application/json'})
-    with urllib.request.urlopen(req, timeout=60) as reply:
-        results = json.load(reply)['results']
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as reply:
+                results = json.load(reply)['results']
+            break
+        except (OSError, KeyError, ValueError) as exc:
+            if attempt == 2:
+                status = f'HTTP {exc.code}' if isinstance(exc, urllib.error.HTTPError) else type(exc).__name__
+                raise SystemExit(f'::error::OSV lookup failed ({status})') from exc
+            time.sleep(2 ** attempt)
     if not isinstance(results, list) or len(results) != len(LOCK):
-        raise SystemExit("Incomplete OSV response")
+        raise SystemExit("::error::Incomplete OSV response")
+    blocked = False
     for project, result in zip(LOCK, results):
         if result != {} and result != {'vulns': []}:
-            raise SystemExit(f"Review OSV response for {project} before releasing")
-        print(f'No matches reported for {project} at {LOCK[project]["commit"]}')
+            blocked = True
+            ids = [v.get('id','') for v in result.get('vulns',[])]
+            labels = ', '.join(i for i in ids if re.fullmatch(r'[A-Za-z0-9._-]+',i))
+            print(f'::error::Review {project} {LOCK[project]["version"]} before release: {labels or "unexpected OSV response"}')
+        else:
+            print(f'No matches reported for {project} at {LOCK[project]["commit"]}')
+    if blocked:
+        raise SystemExit(1)
 
 
 def fetch(cache, project, version, name, digest):

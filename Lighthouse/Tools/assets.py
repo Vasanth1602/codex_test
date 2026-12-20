@@ -25,8 +25,10 @@ def embed(root, out):
               'extern "C" const unsigned char cove_bytes[];',
               'struct Asset { const unsigned char* data; int size; };']
     for name, data in verified(root, root / 'Tools/assets.sha256'):
+        if name.endswith('.ttf'):
+            continue  # Source art only. No TrueType content in either desktop binary.
         key = Path(name).name.replace('.', '_')
-        if not re.fullmatch('[a-z]+_(vs|fs|png|wav|ttf)', key) or key in names:
+        if not re.fullmatch('[a-z]+_(vs|fs|png|wav|widths)', key) or key in names:
             raise ValueError(name)
         names.add(key)
         header.append(f'inline const Asset {key}{{cove_bytes+{len(blob)}, {len(data)}}};')
@@ -46,6 +48,8 @@ def embed(root, out):
 
 
 if __name__ == '__main__':
-    target, library, output = sys.argv[1:]
+    from deps import prepare_text
+    target, library, output, cache = sys.argv[1:]
     list(verified(Path(library), Path(f'Tools/{target}.sha256')))
     embed(Path.cwd(), Path(output))
+    prepare_text(Path(cache), Path(output))

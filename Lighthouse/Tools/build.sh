@@ -25,11 +25,21 @@ esac
 
 : "${RAYLIB:?Use Tools/deps.py build to fetch verified dependencies or set RAYLIB}"
 generated=build/resources-$target
-python3 Tools/assets.py "$target" "$RAYLIB" "$generated"
+python3 Tools/assets.py "$target" "$RAYLIB" "$generated" "${COVE_CACHE:-build/downloads}"
+
+# Never link the prebuilt font module. Compile the pinned source without any
+# font file loaders that can reach the runtime atlas generator.
+ar_tool=${AR:-ar}
+cp "$RAYLIB/lib/libraylib.a" "$generated/libraylib.a"
+"$ar_tool" d "$generated/libraylib.a" rtext.o
+"${CC:-gcc}" -std=c11 -O2 -fstack-protector-strong -ffunction-sections -fdata-sections \
+    -DSUPPORT_FILEFORMAT_TTF=0 -DSUPPORT_FILEFORMAT_BDF=0 -DSUPPORT_FILEFORMAT_FNT=0 \
+    -include math.h -I"$RAYLIB/include" -c "$generated/rtext.c" -o "$generated/bitmap.o"
 dest=build/$target
 mkdir -p "$dest/Standalone"
 desktop=(-O2 -I"$generated" -isystem "$RAYLIB/include" Standalone/main.cpp
-         Standalone/Packed.S -Wa,-I,"$generated" "$RAYLIB/lib/libraylib.a")
+         Standalone/Packed.S -Wa,-I,"$generated" -Wl,--gc-sections
+         "$generated/bitmap.o" "$generated/libraylib.a")
 case "$target" in
   linux)
     "${CXX:-g++}" "${common[@]}" "${linux_flags[@]}" "${desktop[@]}" \

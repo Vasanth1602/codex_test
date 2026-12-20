@@ -8,3 +8,4 @@
 *.sig binary
 SHA256SUMS text eol=lf
 *.pem text eol=lf
+*.widths binary

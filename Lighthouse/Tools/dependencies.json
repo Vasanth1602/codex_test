@@ -5,6 +5,10 @@
     "archives": {
       "raylib-6.2_linux_amd64.tar.gz": "586bbc32f3596d439382b1c5dbc6c1c573eb7e1d00fe92be7d4deb116883720d",
       "raylib-6.2_win64_mingw-w64.zip": "48ba378d100fe7e13fc2c35d708764b855b815596f3b0a31746e37259283961f"
+    },
+    "sources": {
+      "rtext.c": "7423be247f06660d2a61bcf9dabb8afe8b9c5529aaf4ee173226e0916ee621d7",
+      "config.h": "a62309ef60de0d2756c7f224fda49f7315988d3f22a8395d1d923741b091ddf0"
     }
   },
   "mstorsjo/llvm-mingw": {

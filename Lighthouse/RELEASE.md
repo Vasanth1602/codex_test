@@ -8,9 +8,10 @@ Use Linux x86-64 with Python 3.12+, GCC, binutils, curl, the X11 and OpenGL runt
 ./Tools/build.sh test
 ./Tools/build.sh sanitize
 ./Tools/isolation.sh
-python3 Tools/deps.py audit
+python3 Tests/dependencies.py
 python3 Tools/deps.py build
 python3 Tools/package.py
+python3 Tools/deps.py audit
 ./Tools/scan.sh
 ```
 
@@ -21,6 +22,12 @@ The build downloads the release archives in `Tools/dependencies.json`, checks th
 On an upgrade verify upstream tags and release checksums, update the commit and archive pins, recompute `Tools/{linux,win64}.sha256` from the verified tree, review licenses and rebuild both editions. Regenerate `Tools/assets.sha256` only after reviewing intentional asset changes. Keep the resource path list fixed. Ensure LF line endings before comparing checksums.
 
 Packaging checks Windows ASLR and NX flags and Linux PIE, RELRO, immediate binding and a non-executable stack. Only the executable, player guide and four notices go into each package. FreshClam updates an isolated database before a network-disabled ClamAV scan of both binaries, both archives and the manifest. A scan error, old database or detection blocks signing. `./Tools/scan.sh --local-snapshot` is a separate diagnostic for offline development. Never substitute it for the release check.
+
+### Font handling
+
+The build removes the stock raylib text module and compiles the upstream module from SHA-256 pinned source with TTF, BDF and FNT loaders disabled. It embeds two reviewed bitmap sheets and character widths. Only the offline art tool `Tools/fonts.py` needs Pillow and the original TrueType fonts.
+
+OSV reports [CVE-2026-145773](https://github.com/advisories/GHSA-2vrr-w8qp-5jw7) for the upstream raylib 6.2 commit. The affected `GenImageFontAtlas` code is excluded from the standalone builds. Packaging and audit require both executables to expose the expected text drawing symbols and to lack the runtime atlas and font loader symbols. Missing evidence, a different commit, a different advisory or incomplete OSV results stop the check. Keep the binaries unstripped and the text module free of link-time optimization. Revisit this check when updating raylib.
 
 ## Repository setup
 

@@ -20,6 +20,8 @@ On Windows, check Properties → Digital Signatures on the extracted production 
 
 ## Development snapshot
 
+Use the latest development snapshot with [bitmap-only text rendering](Lighthouse/RELEASE.md#font-handling). Superseded packages that still contain raylib’s runtime atlas generator are outside this verification.
+
 The [harbour verification files](Lighthouse/Verification/harbour/) apply only to the hardened development archives with matching hashes. The one-time development key signs the manifest covering both archives and their executables. It does not establish a publisher identity. Retrieve the public key and signature from a trusted checkout of the matching commit. With the files in one directory, run the following commands.
 
 ```sh

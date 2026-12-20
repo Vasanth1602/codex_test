@@ -135,18 +135,36 @@ struct Renderer {
     }
 };
 const Color gold{242,195,118,255},bone{250,243,222,255},mist{173,202,206,255},ink{5,14,21,223};
-struct Overlay {
-    Font title,ui;
-    float w=0,h=0,k=1;
-    Overlay(){
-        title=LoadFontFromMemory(".ttf",packed::title_ttf.data,packed::title_ttf.size,126,nullptr,0);
-        ui=LoadFontFromMemory(".ttf",packed::ui_ttf.data,packed::ui_ttf.size,56,nullptr,0);
-        if(!IsFontValid(title)||!IsFontValid(ui))std::exit(2);
-        SetTextureFilter(title.texture,TEXTURE_FILTER_BILINEAR);SetTextureFilter(ui.texture,TEXTURE_FILTER_BILINEAR);
+// Fixed ASCII sheets are produced offline. The game never parses a font file.
+struct GlyphSheet {
+    std::array<GlyphInfo,95> glyphs{};
+    std::array<Rectangle,95> recs{};
+    Font font{};
+    GlyphSheet(packed::Asset sheet,packed::Asset widths,int base,int cell){
+        Image image=LoadImageFromMemory(".png",sheet.data,sheet.size);
+        if(!IsImageValid(image)||image.width!=16*cell||image.height!=6*cell||
+           widths.size!=int(glyphs.size()))std::exit(2);
+        for(int i=0;i<widths.size;++i){
+            glyphs[i].value=i+32;
+            glyphs[i].advanceX=widths.data[i];
+            glyphs[i].offsetX=glyphs[i].offsetY=-(cell-base)/2;
+            recs[i]={float((i%16)*cell),float((i/16)*cell),float(cell),float(cell)};
+        }
+        font={base,widths.size,0,LoadTextureFromImage(image),recs.data(),glyphs.data()};
+        UnloadImage(image);
+        if(!IsTextureValid(font.texture))std::exit(2);
+        SetTextureFilter(font.texture,TEXTURE_FILTER_BILINEAR);
     }
-    ~Overlay(){UnloadFont(title);UnloadFont(ui);}
+    GlyphSheet(const GlyphSheet&)=delete;
+    GlyphSheet& operator=(const GlyphSheet&)=delete;
+    ~GlyphSheet(){UnloadTexture(font.texture);}
+};
+struct Overlay {
+    GlyphSheet title{packed::title_png,packed::title_widths,126,168};
+    GlyphSheet ui{packed::ui_png,packed::ui_widths,56,80};
+    float w=0,h=0,k=1;
     void label(const std::string& s,float x,float y,float size,Color c=bone,bool serif=false,float space=.6f,float align=.5f){
-        Font font=serif?title:ui;
+        Font font=serif?title.font:ui.font;
         Vector2 dim=MeasureTextEx(font,s.c_str(),size*k,space*k);
         Vector2 p{x-dim.x*align,y-size*k*.5f};
         DrawTextEx(font,s.c_str(),{p.x+1,p.y+1},size*k,space*k,{0,0,0,185});
@@ -211,7 +229,7 @@ struct Overlay {
             label(g.helmHint(),mid,h-113*k,22,gold);
         }else if(hot){
             auto str=std::string("[ E ]    ")+g.prompt();
-            float rw=MeasureTextEx(ui,str.c_str(),21*k,k).x+48*k;
+            float rw=MeasureTextEx(ui.font,str.c_str(),21*k,k).x+48*k;
             DrawRectangle(int(mid-rw/2),int(h-136*k),int(rw),int(46*k),ink);
             label(str,mid,h-114*k,21,gold,false,1);
         }

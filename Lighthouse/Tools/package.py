@@ -8,7 +8,22 @@ import tarfile
 import zipfile
 
 
+def verify_bitmap_text(root=Path('build')):
+    # No stripping or LTO. Require positive evidence that the linked text module
+    # is inspectable, as well as absence of the font atlas implementation.
+    for target in ('win64/CipherCove.exe', 'linux/CipherCove'):
+        table = subprocess.check_output(['nm', '--defined-only', root / target], text=True)
+        names = {line.split()[-1] for line in table.splitlines() if line.split()}
+        if not {'DrawTextEx', 'GetFontDefault', 'LoadFontDefault'}.issubset(names):
+            raise SystemExit(f'Cannot verify text module in {target}')
+        if any(s.startswith(('GenImageFontAtlas', 'LoadFontFromMemory', 'LoadFontData', 'stbtt_'))
+               for s in names):
+            raise SystemExit(f'Runtime font loader or atlas generator linked in {target}')
+        print(f'{target}: verified bitmap-only text module')
+
+
 def check_hardening():
+    verify_bitmap_text()
     pe = subprocess.check_output(['objdump', '-p', 'build/win64/CipherCove.exe'], text=True)
     elf = subprocess.check_output(['readelf', '-Wld', 'build/linux/CipherCove'], text=True)
     for feature in ('HIGH_ENTROPY_VA', 'DYNAMIC_BASE', 'NX_COMPAT'):

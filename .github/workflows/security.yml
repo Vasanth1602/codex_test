@@ -38,7 +38,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: python3 Lighthouse/Tools/deps.py audit
+      - run: python3 Lighthouse/Tests/dependencies.py
       - if: github.event_name == 'pull_request'
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
@@ -80,6 +80,8 @@ jobs:
         run: cd Lighthouse && python3 Tools/deps.py build
       - name: Check protections and package
         run: cd Lighthouse && python3 Tools/package.py
+      - name: Audit dependency commits against the packaged build
+        run: cd Lighthouse && python3 Tools/deps.py audit
       - name: Update antivirus and scan
         run: Lighthouse/Tools/scan.sh
       - if: github.event_name == 'workflow_dispatch' && inputs.release && github.ref == 'refs/heads/main'

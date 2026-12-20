@@ -7,6 +7,13 @@ $Build = Join-Path $UE "Engine\Build\BatchFiles\Build.bat"
 $Editor = Join-Path $UE "Engine\Binaries\Win64\UnrealEditor.exe"
 $Cook = Join-Path $UE "Engine\Build\BatchFiles\RunUAT.bat"
 if (!(Test-Path $Build) -or !(Test-Path $Editor)) { throw "Unreal Engine 5.5 is missing. Specify -UE with the installation path." }
+foreach ($Entry in Get-Content (Join-Path $PSScriptRoot 'assets.sha256')) {
+    $Digest, $Relative = $Entry -split '  ',2
+    $File = Join-Path $Root $Relative
+    if ((Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash -ne $Digest) {
+        throw "Asset verification failed for $Relative"
+    }
+}
 & $Build CipherCoveEditor Win64 Development "-Project=$Project" -WaitMutex
 if ($LASTEXITCODE) { throw "Unreal Editor build failed." }
 if (!$Package) {

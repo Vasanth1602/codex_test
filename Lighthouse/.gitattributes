@@ -1,0 +1,10 @@
+*.fs text eol=lf
+*.vs text eol=lf
+*.sh text eol=lf
+*.sha256 text eol=lf
+*.ttf binary
+*.wav binary
+*.png binary
+*.sig binary
+SHA256SUMS text eol=lf
+*.pem text eol=lf

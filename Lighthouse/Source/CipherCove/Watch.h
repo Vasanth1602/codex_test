@@ -45,7 +45,9 @@ private:
     TArray<UAudioComponent*> Channels;
     TArray<TArray<uint8>> Samples;
     float NextRain = 0.f;
-    FString LastSave;
+    std::string LastSave;
+    bool bSaveLocked = false;
+    float NextSave = 0.f;
     void Assemble(UMaterialInterface* Surface);
     void Illuminate();
     void UpdateWorld();

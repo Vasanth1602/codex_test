@@ -29,7 +29,7 @@ The shore, square, glasshouse and observatory can be explored before the rescue.
 
 Both builds use the same C++ code under `Source/CipherCove/`. The scene builders in `Island.cpp` and `District.cpp` use `Geometry.h` to create the world at runtime. `Cove.cpp` and `Voyage.cpp` manage walkable surfaces, interactions, animated mechanisms, journal entries, inventory and endings. The COVE3 checkpoint stores partial puzzles and accepts COVE2 lighthouse saves. The browser game in the parent directory has independent progress.
 
-- The **standalone build** uses raylib 5.5, OpenGL and custom shaders. It includes a title screen, pause menu, animated waves, clouds, moon, rain, glow and lightning. The screenshots above are from this version.
+- The **standalone build** uses raylib 6.2, OpenGL and custom shaders. It includes a title screen, pause menu, animated waves, clouds, moon, rain, glow and lightning. The screenshots above are from this version.
 - The **Unreal Engine 5.5 project** uses the Procedural Mesh Component plugin, a generated material, engine lighting, fog, a camera pawn and a native HUD. It opens directly in the investigation when Play begins. The Unreal sky and sea use simpler surfaces. Its presentation differs from the standalone renderer. The Unreal integration has not been compiled or run in the development environment.
 
 ## Unreal Engine on Windows
@@ -62,13 +62,15 @@ From this folder on Linux, run the route test with a C++17 compiler.
 
 The test walks from the pier to the lamp and back, boards the Marlin, opens the vault and returns to the village using movement, camera and interaction commands. It exercises all 46 interactions beyond the lighthouse, both endings, wrong puzzle inputs, physical barriers, older saves and partial checkpoints.
 
-Download the [raylib 5.5 release](https://github.com/raysan5/raylib/releases/tag/5.5) for the target, and extract it. Set RAYLIB to the directory containing include and lib. The Windows cross-build also uses the [LLVM MinGW UCRT toolchain](https://github.com/mstorsjo/llvm-mingw/releases/tag/20250114) with its bin directory on PATH.
+For a checked two-platform build, install Python 3.12+, curl, GCC, binutils and the X11/OpenGL runtime libraries on x86-64 Linux. From this directory run the following.
 
 ```sh
-RAYLIB=/path/to/raylib-5.5_linux_amd64 ./Tools/build.sh linux
-RAYLIB=/path/to/raylib-5.5_win64_mingw-w64 ./Tools/build.sh win64
+python3 Tools/deps.py build
+python3 Tools/package.py
 ```
 
-The self-contained application folders appear under `build/linux` and `build/win64`. Each executable needs the two asset folders next to it. For development, compiling with `-DCOVE_SURVEY` also enables the `--survey` screenshot fixture.
+The packages appear in `build/packages/`. Resources are verified at build time and embedded in each standalone executable. Use the generated packages for testing. Files in an older build directory may include stale loose assets.
+
+See [release checks and signing](RELEASE.md) and the [security policy](../SECURITY.md). Local builds are development copies. The production workflow requires independent approval and a configured publisher signing profile.
 
 The original material samples and mono sound bank are included. Regenerate them with `python Tools/field.py` using NumPy, SciPy and Pillow. EB Garamond and DM Sans are distributed under the SIL Open Font License. The notices for both fonts, raylib and LLVM are included in `Standalone/`.

@@ -1,11 +1,13 @@
 #include "Cove.h"
+#include "Checkpoint.h"
+#include "Packed.h"
 #include "raylib.h"
 #include "raymath.h"
 #include "rlgl.h"
 #include <memory>
 #include <algorithm>
 #include <cstdlib>
-#include <fstream>
+#include <limits>
 #include <filesystem>
 using namespace cove;
 namespace {
@@ -17,12 +19,17 @@ struct Renderer {
     Texture pattern,halo;
     Mesh meshes[PartCount]{};
     Renderer(const World& w):world(w){
-        shader=LoadShader("Standalone/coast.vs","Standalone/coast.fs");
+        shader=LoadShaderFromMemory(reinterpret_cast<const char*>(packed::coast_vs.data),
+                                    reinterpret_cast<const char*>(packed::coast_fs.data));
         if(!IsShaderValid(shader)||shader.id==rlGetShaderIdDefault())std::exit(2);
         shader.locs[SHADER_LOC_MATRIX_MODEL]=GetShaderLocation(shader,"matModel");
         material=LoadMaterialDefault();
         material.shader=shader;
-        pattern=LoadTexture("Content/Field/grain.png");
+        Image grain=LoadImageFromMemory(".png",packed::grain_png.data,packed::grain_png.size);
+        if(!IsImageValid(grain))std::exit(2);
+        pattern=LoadTextureFromImage(grain);
+        UnloadImage(grain);
+        if(!IsTextureValid(pattern))std::exit(2);
         GenTextureMipmaps(&pattern);
         SetTextureFilter(pattern,TEXTURE_FILTER_TRILINEAR);
         SetTextureWrap(pattern,TEXTURE_WRAP_REPEAT);
@@ -36,12 +43,14 @@ struct Renderer {
         halo=LoadTextureFromImage(img);UnloadImage(img);
         for(int i=0;i<PartCount;i++){
             const auto& batch=world.batches[i];auto& m=meshes[i];
+            if(batch.vertices.size()>std::numeric_limits<unsigned int>::max()/12)std::exit(2);
             m.vertexCount=int(batch.vertices.size());m.triangleCount=m.vertexCount/3;
             if(!m.vertexCount)continue;
-            m.vertices=(float*)MemAlloc(m.vertexCount*12);
-            m.normals=(float*)MemAlloc(m.vertexCount*12);
-            m.texcoords=(float*)MemAlloc(m.vertexCount*8);
-            m.colors=(unsigned char*)MemAlloc(m.vertexCount*4);
+            m.vertices=(float*)MemAlloc(unsigned(m.vertexCount)*12);
+            m.normals=(float*)MemAlloc(unsigned(m.vertexCount)*12);
+            m.texcoords=(float*)MemAlloc(unsigned(m.vertexCount)*8);
+            m.colors=(unsigned char*)MemAlloc(unsigned(m.vertexCount)*4);
+            if(!m.vertices||!m.normals||!m.texcoords||!m.colors)std::exit(2);
             for(int j=0;j<m.vertexCount;j++){
                 auto a=batch.vertices[j];auto p=a.p-batch.pivot;
                 m.vertices[3*j]=p.x;m.vertices[3*j+1]=p.y;m.vertices[3*j+2]=p.z;
@@ -130,8 +139,9 @@ struct Overlay {
     Font title,ui;
     float w=0,h=0,k=1;
     Overlay(){
-        title=LoadFontEx("Standalone/title.ttf",126,nullptr,0);
-        ui=LoadFontEx("Standalone/ui.ttf",56,nullptr,0);
+        title=LoadFontFromMemory(".ttf",packed::title_ttf.data,packed::title_ttf.size,126,nullptr,0);
+        ui=LoadFontFromMemory(".ttf",packed::ui_ttf.data,packed::ui_ttf.size,56,nullptr,0);
+        if(!IsFontValid(title)||!IsFontValid(ui))std::exit(2);
         SetTextureFilter(title.texture,TEXTURE_FILTER_BILINEAR);SetTextureFilter(ui.texture,TEXTURE_FILTER_BILINEAR);
     }
     ~Overlay(){UnloadFont(title);UnloadFont(ui);}
@@ -164,7 +174,7 @@ struct Overlay {
             DrawRectangleLinesEx({x-142*k,by-28*k,284*k,56*k},1.3f*k,gold);
             label(pause?"Resume watch":progress?"Continue watch":"Begin watch",x,by,29,bone,true);
             label("ENTER   /   LEFT CLICK",x,by+52*k,14,mist,false,1.8f);
-            if(pause||progress)label("Hold R to start over",x,by+99*k,17);
+            if(pause||progress||failed)label("Hold R to start over",x,by+99*k,17);
             else label("H    Start at the harbour",x,by+99*k,18,gold);
             label("WASD    Walk       Mouse    Look       E    Use       F    Torch       Tab    Journal",mid,h-56*k,18);
             label(std::string("F11   Fullscreen       M   ")+(muted?"Sound on":"Mute")+"       Q   Quit",mid,h-25*k,15,mist);
@@ -215,7 +225,16 @@ struct Audio {
     explicit Audio(bool enable){
         if(!enable)return;
         InitAudioDevice();ok=IsAudioDeviceReady();
-        if(ok)for(int i=0;i<SoundCount;i++)bank[i]=LoadSound(TextFormat("Content/Field/%s.wav",soundFiles[i]));
+        static_assert(std::size(packed::sounds)==SoundCount);
+        if(ok)for(int i=0;i<SoundCount;i++){
+            auto file=packed::sounds[i];
+            if(!validSound(file.data,file.size))std::exit(2);
+            Wave wave=LoadWaveFromMemory(".wav",file.data,file.size);
+            if(!IsWaveValid(wave))std::exit(2);
+            bank[i]=LoadSoundFromWave(wave);
+            UnloadWave(wave);
+            if(!IsSoundValid(bank[i]))std::exit(2);
+        }
     }
     void play(const Game& g,bool mute){
         if(!ok)return;
@@ -232,11 +251,12 @@ struct Audio {
 };
 std::filesystem::path saveFile(){
 #ifdef _WIN32
-    auto home=std::getenv("LOCALAPPDATA");
+    auto home=_wgetenv(L"LOCALAPPDATA");
 #else
     auto home=std::getenv("HOME");
 #endif
-    return std::filesystem::path(home?home:".")/"CipherCove-Watch.sav";
+    if(!home)return {};
+    return std::filesystem::path(home)/"CipherCove-Watch.sav";
 }
 void run(bool survey){
     World w;
@@ -246,9 +266,13 @@ void run(bool survey){
     auto game=std::make_unique<Game>(w);
     bool title=true,pause=false,mute=false,failed=false;
     float reset=0,t=0;
-    std::string last;
-    if(!survey){std::ifstream in(saveFile());std::getline(in,last);}
-    bool progress=game->restore(last)&&game->hasProgress();
+    const auto slot=saveFile();
+    // Do not replace a damaged save. The player can explicitly restart or move it aside.
+    bool locked=!survey && loadCheckpoint(slot,*game)==LoadResult::Unavailable;
+    failed=locked;
+    std::string last=game->checkpoint();
+    bool progress=game->hasProgress();
+    float retry=0;
 #ifdef COVE_SURVEY
     int idx=0;
 #endif
@@ -268,7 +292,8 @@ void run(bool survey){
             }
             if(IsKeyPressed(KEY_Q))break;
             if(IsKeyDown(KEY_R))reset+=dt;else reset=0;
-            if(reset>1.3f&&(pause||progress)){
+            if(reset>1.3f&&(pause||progress||failed)){
+                last.clear();locked=false;retry=0;
                 game=std::make_unique<Game>(w);progress=pause=title=false;DisableCursor();continue;
             }
         }else if(!survey){
@@ -283,9 +308,11 @@ void run(bool survey){
             i.run=IsKeyDown(KEY_LEFT_SHIFT);
             g.update(i,dt);
             const std::string data=g.checkpoint();
-            if(data!=last){
-                std::ofstream file(saveFile());
-                failed=!(file<<data<<'\n').flush();last=data;
+            retry-=dt;
+            if(!locked && data!=last && retry<=0){
+                failed=!storeCheckpoint(slot,g);
+                if(failed)retry=2;
+                else last=data;
             }
         }
         audio.play(g,mute);g.sounds.clear();
@@ -344,9 +371,10 @@ int main(int argc,char** argv){
 #else
     (void)argc;(void)argv;
 #endif
+    if(!restrictLibrarySearch())return 3;
     SetConfigFlags(FLAG_WINDOW_RESIZABLE|FLAG_MSAA_4X_HINT);
     InitWindow(1280,720,"Cipher Cove  |  The Last Watch");
-    if(!FileExists("Standalone/coast.fs"))ChangeDirectory(GetApplicationDirectory());
+    if(!IsWindowReady())return 2;
     SetWindowMinSize(800,450);SetExitKey(KEY_NULL);SetTargetFPS(90);
     run(survey);CloseWindow();
 }

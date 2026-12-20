@@ -1,0 +1,17 @@
+{
+  "raysan5/raylib": {
+    "version": "6.2",
+    "commit": "02566453880e06bec97f5b8160fa6fe1e98397ca",
+    "archives": {
+      "raylib-6.2_linux_amd64.tar.gz": "586bbc32f3596d439382b1c5dbc6c1c573eb7e1d00fe92be7d4deb116883720d",
+      "raylib-6.2_win64_mingw-w64.zip": "48ba378d100fe7e13fc2c35d708764b855b815596f3b0a31746e37259283961f"
+    }
+  },
+  "mstorsjo/llvm-mingw": {
+    "version": "20261215",
+    "commit": "75e3a85a31b8375785d5a8b1656b3c5bf1c5144a",
+    "archives": {
+      "llvm-mingw-20261215-ucrt-ubuntu-22.04-x86_64.tar.xz": "7f4e94c4c3a22644d55d161c15c3c0cb4aae2373a83af87e460bb8c0af7058be"
+    }
+  }
+}

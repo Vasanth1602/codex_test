@@ -12,6 +12,8 @@ A solo mystery game with twenty story puzzles, seven explorable locations, five 
 
 [See the 3D locations](Lighthouse/Harbour.jpg) · [Controls and save locations](Lighthouse/PLAY.txt) · [Build instructions](Lighthouse/README.md#rebuild-the-standalone-edition)
 
+[Security and download verification](SECURITY.md) · [Desktop release procedure](Lighthouse/RELEASE.md)
+
 ## Play the browser edition
 
 Download the [single-file edition](downloads/Cipher-Cove-offline.html) and open the saved HTML file in your browser. On GitHub, use **Download raw file** if you see the source code instead of the download.

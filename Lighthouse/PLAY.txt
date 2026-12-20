@@ -4,8 +4,8 @@ The Marlin is adrift. The keeper is missing. Bring the lighthouse back to life.
 When the ship is safe, follow the pier south to investigate the harbour.
 
 Extract the whole folder first. Run CipherCove.exe on Windows x64 or
-./CipherCove on Linux x64 with OpenGL 3.3. Keep Content and Standalone
-next to the executable. This edition runs offline without Unreal Engine.
+./CipherCove on Linux x64 with OpenGL 3.3. The game assets are built
+into the executable. This edition runs offline without Unreal Engine.
 
 ENTER or click       Begin on the pier or continue a saved investigation
 H on a fresh title   Start in the harbour with the Marlin already rescued
@@ -42,6 +42,11 @@ work here. You resume at the pier, chart room, harbour or tunnel entrance
 according to your progress. Windows stores CipherCove-Watch.sav in the
 Local AppData folder. Linux uses the home folder. The browser edition and
 Unreal project have separate saves.
+
+If you see "Save unavailable", back up the save before moving it aside.
+Restart the game to try a new checkpoint. Never run as administrator to fix it.
+Use a fresh folder. Keep system security warnings and antivirus enabled.
+Verify the package before playing. See SECURITY.md in the source repository.
 
 Includes intermittent lightning and thunder. Credits and licenses for
 raylib and the fonts are under Standalone.

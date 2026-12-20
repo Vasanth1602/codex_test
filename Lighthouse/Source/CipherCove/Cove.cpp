@@ -1,4 +1,5 @@
 #include "Cove.h"
+#include "Checkpoint.h"
 #include <algorithm>
 #include <sstream>
 
@@ -299,7 +300,7 @@ bool Game::hasProgress()const{
 }
 bool Game::restore(const std::string& data){
     const bool legacy=data.substr(0,6)=="COVE2 ";
-    if(legacy?data.size()!=15:data.size()<15||data.substr(0,6)!="COVE3 ")return false;
+    if(legacy ? data.size()!=15 : (data.size()!=saveLength || data.substr(0,6)!="COVE3 "))return false;
     const std::string s=data.substr(6,9);
     for(size_t n=0;n<s.size();n++)if(s[n]<'0'||s[n]>(n==7?'3':'1'))return false;
     if((s[0]=='0'&&(s[1]=='1'||s[2]=='1'))||(s[8]=='1'&&s[7]!='3'))return false;

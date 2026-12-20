@@ -1,26 +1,43 @@
 #!/usr/bin/env bash
-# Build the independent desktop renderer against an extracted raylib 5.5 release.
+# Run from a trusted checkout. Tools/deps.py fetches the pinned desktop toolchain.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 target=${1:-test}
-common=(-std=c++17 -O2 -Wall -Wextra -ISource/CipherCove Source/CipherCove/Cove.cpp Source/CipherCove/Island.cpp Source/CipherCove/District.cpp Source/CipherCove/Voyage.cpp)
+common=(-std=c++17 -Wall -Wextra -Wformat=2 -Werror=format-security -fstack-protector-strong
+        -ISource/CipherCove Source/CipherCove/{Cove,Island,District,Voyage,Checkpoint}.cpp)
+linux_flags=(-fPIE -pie -Wl,-z,relro,-z,now,-z,noexecstack -D_FORTIFY_SOURCE=3 -fstack-clash-protection)
 mkdir -p build
-if [ "$target" = test ]; then
-    "${CXX:-g++}" "${common[@]}" Tests/route.cpp -o build/route
-    ./build/route
-    exit
-fi
-: "${RAYLIB:?Set RAYLIB to the absolute path of the unpacked raylib directory}"
-desktop=(Standalone/main.cpp -isystem "$RAYLIB/include" "$RAYLIB/lib/libraylib.a")
+case "$target" in
+  test|sanitize)
+    tuning=(-O2)
+    if [[ $target == sanitize ]]; then
+        tuning=(-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
+    fi
+    for suite in route security; do
+        "${CXX:-g++}" "${common[@]}" "${linux_flags[@]}" "${tuning[@]}" "Tests/$suite.cpp" -o "build/$suite-$target"
+        "build/$suite-$target"
+    done
+    python3 Tests/assets.py
+    exit;;
+  linux|win64) ;;
+  *) echo "Expected test, sanitize, linux or win64" >&2; exit 2;;
+esac
+
+: "${RAYLIB:?Use Tools/deps.py build to fetch verified dependencies or set RAYLIB}"
+generated=build/resources-$target
+python3 Tools/assets.py "$target" "$RAYLIB" "$generated"
 dest=build/$target
-mkdir -p "$dest/Standalone" "$dest/Content"
+mkdir -p "$dest/Standalone"
+desktop=(-O2 -I"$generated" -isystem "$RAYLIB/include" Standalone/main.cpp
+         Standalone/Packed.S -Wa,-I,"$generated" "$RAYLIB/lib/libraylib.a")
 case "$target" in
   linux)
-    "${CXX:-g++}" "${common[@]}" "${desktop[@]}" -l:libGL.so.1 -l:libX11.so.6 -ldl -lm -lpthread -o "$dest/CipherCove";;
+    "${CXX:-g++}" "${common[@]}" "${linux_flags[@]}" "${desktop[@]}" \
+        -l:libGL.so.1 -l:libX11.so.6 -ldl -lm -lpthread -o "$dest/CipherCove";;
   win64)
-    "${CXX:-x86_64-w64-mingw32-clang++}" "${common[@]}" "${desktop[@]}" -static -mwindows -lwinmm -lgdi32 -lshell32 -lopengl32 -o "$dest/CipherCove.exe";;
-  *) echo "Expected test, linux or win64" >&2; exit 2;;
+    "${CXX:-x86_64-w64-mingw32-clang++}" "${common[@]}" "${desktop[@]}" \
+        -static -mwindows -Wl,--dynamicbase,--high-entropy-va,--nxcompat,--no-insert-timestamp \
+        -lwinmm -lgdi32 -lshell32 -lopengl32 -o "$dest/CipherCove.exe";;
 esac
-cp -r Content/Field "$dest/Content/"
-cp Standalone/*.{vs,fs,ttf,txt} "$dest/Standalone/"
+cp Standalone/{dm-sans,eb-garamond,llvm-mingw,raylib}-LICENSE.txt "$dest/Standalone/"
 cp PLAY.txt "$dest/"
